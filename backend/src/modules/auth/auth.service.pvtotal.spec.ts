@@ -17,6 +17,7 @@ describe('AuthService.SafeUser.pvTotal', () => {
   let jwtService: { signAsync: jest.Mock };
   let referralService: { validateReferralCode: jest.Mock; buildReferralChain: jest.Mock };
   let dataSource: { transaction: jest.Mock };
+  let auditService: { log: jest.Mock };
   let manager: { getRepository: jest.Mock };
   let txUserRepo: { create: jest.Mock; save: jest.Mock };
   let txWalletRepo: { create: jest.Mock; save: jest.Mock };
@@ -39,6 +40,7 @@ describe('AuthService.SafeUser.pvTotal', () => {
       }),
     };
     dataSource = { transaction: jest.fn(async (cb: (m: unknown) => unknown) => cb(manager)) };
+    auditService = { log: jest.fn() };
 
     service = new AuthService(
       userRepo as never,
@@ -46,6 +48,7 @@ describe('AuthService.SafeUser.pvTotal', () => {
       jwtService as never,
       referralService as never,
       dataSource as never,
+      auditService as never,
     );
   });
 

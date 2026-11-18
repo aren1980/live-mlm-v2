@@ -12,6 +12,9 @@ import { SettlementTask } from './settlement-task.entity';
 import { RiskBlacklist } from './risk-blacklist.entity';
 import { WalletTransaction } from './wallet-transaction.entity';
 import { Message } from './message.entity';
+import { AuditLog } from './audit-log.entity';
+import { Ticket } from './ticket.entity';
+import { TicketReply } from './ticket-reply.entity';
 
 export {
   User,
@@ -28,6 +31,9 @@ export {
   RiskBlacklist,
   WalletTransaction,
   Message,
+  AuditLog,
+  Ticket,
+  TicketReply,
 };
 
 /** 全量实体注册表（供 TypeOrmModule.forFeature 或 DataSource 显式加载使用）。 */
@@ -46,4 +52,7 @@ export const entities = [
   RiskBlacklist,
   WalletTransaction,
   Message,
+  AuditLog,
+  Ticket,
+  TicketReply,
 ];

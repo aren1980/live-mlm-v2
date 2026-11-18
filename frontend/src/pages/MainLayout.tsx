@@ -4,6 +4,7 @@ import { Avatar, Badge, Button, Dropdown, Layout, Menu, Space, Tag, Typography }
 import {
   AccountBookOutlined,
   BellOutlined,
+  CustomerServiceOutlined,
   DashboardOutlined,
   LogoutOutlined,
   MoneyCollectOutlined,
@@ -31,6 +32,7 @@ const MENU_ITEMS = [
   { key: '/withdrawals', icon: <AccountBookOutlined />, label: '提现' },
   { key: '/wallet', icon: <WalletOutlined />, label: '钱包' },
   { key: '/messages', icon: <BellOutlined />, label: '消息' },
+  { key: '/tickets', icon: <CustomerServiceOutlined />, label: '客服工单' },
 ];
 
 /** 主布局：侧边栏导航 + 顶栏（用户信息、退出），子路由经 Outlet 渲染。 */

@@ -7,14 +7,17 @@ import { BizException } from '../../common/exceptions/business.exception';
 describe('SystemConfigService', () => {
   let commissionConfigRepo: { find: jest.Mock; findOne: jest.Mock; save: jest.Mock };
   let bonusConfigRepo: { find: jest.Mock; findOne: jest.Mock; save: jest.Mock };
+  let auditService: { log: jest.Mock };
   let service: SystemConfigService;
 
   beforeEach(() => {
     commissionConfigRepo = { find: jest.fn(), findOne: jest.fn(), save: jest.fn() };
     bonusConfigRepo = { find: jest.fn(), findOne: jest.fn(), save: jest.fn() };
+    auditService = { log: jest.fn() };
     service = new SystemConfigService(
       commissionConfigRepo as never,
       bonusConfigRepo as never,
+      auditService as never,
     );
   });
 

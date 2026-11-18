@@ -18,6 +18,8 @@ import {
 } from '../../common/enums';
 import { BizException } from '../../common/exceptions/business.exception';
 import { ErrorCode } from '../../common/constants/error-code.constant';
+import { AuditAction, AuditModuleCode } from '../../common/constants/audit-action.constant';
+import { AuditService } from '../audit/audit.service';
 import {
   MAX_COMMISSION_DEPTH,
   ReferralAncestor,
@@ -178,6 +180,7 @@ export class AdminService {
     @InjectRepository(Commission) private readonly commissionRepo: Repository<Commission>,
     @InjectRepository(PromotionRecord) private readonly promotionRepo: Repository<PromotionRecord>,
     private readonly referralService: ReferralService,
+    private readonly auditService: AuditService,
   ) {}
 
   /** 会员列表：分页 + 用户名/手机号模糊搜索 + 角色/职级/状态筛选。 */
@@ -231,18 +234,22 @@ export class AdminService {
   }
 
   /** 编辑会员：封禁/解封、手动调整职级（写晋升记录）、备注。 */
-  async update(id: number, dto: AdminUpdateUserDto): Promise<AdminUserItem> {
+  async update(id: number, dto: AdminUpdateUserDto, adminId?: number): Promise<AdminUserItem> {
     const user = await this.getUser(id);
     const fromLevel = user.level;
+    const changes: string[] = [];
 
     if (dto.status !== undefined) {
       user.status = dto.status;
+      changes.push(`状态→${dto.status}`);
     }
     if (dto.remark !== undefined) {
       user.remark = dto.remark;
+      changes.push('备注');
     }
     if (dto.level !== undefined && dto.level !== user.level) {
       user.level = dto.level;
+      changes.push(`职级→${dto.level}`);
       await this.promotionRepo.save(
         this.promotionRepo.create({
           userId: user.id,
@@ -255,6 +262,16 @@ export class AdminService {
     }
 
     const saved = await this.userRepo.save(user);
+
+    if (adminId !== undefined && changes.length > 0) {
+      await this.auditService.log({
+        adminId,
+        action: AuditAction.MEMBER_UPDATE,
+        module: AuditModuleCode.ADMIN,
+        description: `修改会员 ${user.username}（ID=${user.id}）：${changes.join('、')}`,
+      });
+    }
+
     return this.toAdminUserItem(saved);
   }
 

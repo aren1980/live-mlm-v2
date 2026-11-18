@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Level, UserRole } from '../../common/enums';
 import { SystemConfigService } from './config.service';
 import { UpdateCommissionConfigDto } from './dto/update-commission-config.dto';
@@ -18,12 +19,20 @@ export class SystemConfigController {
   }
 
   @Put('commission/:level')
-  updateCommission(@Param('level') level: Level, @Body() dto: UpdateCommissionConfigDto) {
-    return this.systemConfigService.updateCommission(level, dto);
+  updateCommission(
+    @CurrentUser('sub') adminId: number,
+    @Param('level') level: Level,
+    @Body() dto: UpdateCommissionConfigDto,
+  ) {
+    return this.systemConfigService.updateCommission(level, dto, adminId);
   }
 
   @Put('bonus/:code')
-  updateBonus(@Param('code') code: string, @Body() dto: UpdateBonusConfigDto) {
-    return this.systemConfigService.updateBonus(code, dto);
+  updateBonus(
+    @CurrentUser('sub') adminId: number,
+    @Param('code') code: string,
+    @Body() dto: UpdateBonusConfigDto,
+  ) {
+    return this.systemConfigService.updateBonus(code, dto, adminId);
   }
 }

@@ -12,6 +12,8 @@ import type {
   ProductCategory,
   ProductStatus,
   SettlementStatus,
+  TicketPriority,
+  TicketStatus,
   UserRole,
   UserStatus,
   WalletTransactionType,
@@ -505,4 +507,57 @@ export interface ProductSalesStats {
     totalSalesAmount: string;
     totalPv: number;
   };
+}
+
+/** 管理后台操作日志。 */
+export interface AuditLog {
+  id: number;
+  adminId: number;
+  adminName: string | null;
+  action: string;
+  module: string;
+  description: string;
+  ip: string | null;
+  createdAt: string;
+}
+
+/** 管理员账号（复用 users 表 role=admin）。 */
+export interface AdminAccountItem {
+  id: number;
+  username: string;
+  phone: string | null;
+  email: string | null;
+  referralCode: string;
+  status: UserStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 客服工单。 */
+export interface Ticket {
+  id: number;
+  userId: number;
+  subject: string;
+  content: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+}
+
+/** 工单回复。 */
+export interface TicketReply {
+  id: number;
+  ticketId: number;
+  replierId: number;
+  replierRole: UserRole;
+  content: string;
+  createdAt: string;
+}
+
+/** 工单详情（含回复列表）。 */
+export interface TicketDetail {
+  ticket: Ticket;
+  replies: TicketReply[];
 }

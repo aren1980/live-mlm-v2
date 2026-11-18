@@ -13,3 +13,5 @@ export * from './config';
 export * from './upload';
 export * from './message';
 export * from './network';
+export * from './permission';
+export * from './ticket';

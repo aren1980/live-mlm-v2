@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { UserRole } from '../../common/enums';
 import { AdminService } from './admin.service';
 import { AdminUserQueryDto } from './dto/admin-user-query.dto';
@@ -31,8 +32,12 @@ export class AdminController {
   }
 
   @Patch('users/:id')
-  updateUser(@Param('id', ParseIntPipe) id: number, @Body() dto: AdminUpdateUserDto) {
-    return this.adminService.update(id, dto);
+  updateUser(
+    @CurrentUser('sub') adminId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AdminUpdateUserDto,
+  ) {
+    return this.adminService.update(id, dto, adminId);
   }
 
   @Get('users/:id/team')

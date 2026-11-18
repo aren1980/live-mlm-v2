@@ -88,5 +88,19 @@ export enum MessageType {
   NOTIFICATION = 'notification',
 }
 
+/** 工单状态。 */
+export enum TicketStatus {
+  OPEN = 'open',
+  PROCESSING = 'processing',
+  CLOSED = 'closed',
+}
+
+/** 工单优先级。 */
+export enum TicketPriority {
+  LOW = 'low',
+  MEDIUM = 'medium',
+  HIGH = 'high',
+}
+
 /** 可选奖金编码。 */
 export type BonusCode = 'pairing' | 'management';

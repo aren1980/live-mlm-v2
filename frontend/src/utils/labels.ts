@@ -10,6 +10,8 @@ import {
   OrderStatus,
   ProductCategory,
   ProductStatus,
+  TicketPriority,
+  TicketStatus,
   UserRole,
   UserStatus,
   WalletTransactionType,
@@ -94,4 +96,39 @@ export const WALLET_TRANSACTION_TYPE_LABELS: Record<WalletTransactionType, strin
 export const MESSAGE_TYPE_LABELS: Record<MessageType, string> = {
   [MessageType.ANNOUNCEMENT]: '公告',
   [MessageType.NOTIFICATION]: '通知',
+};
+
+export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
+  [TicketStatus.OPEN]: '待处理',
+  [TicketStatus.PROCESSING]: '处理中',
+  [TicketStatus.CLOSED]: '已关闭',
+};
+
+export const TICKET_PRIORITY_LABELS: Record<TicketPriority, string> = {
+  [TicketPriority.LOW]: '低',
+  [TicketPriority.MEDIUM]: '中',
+  [TicketPriority.HIGH]: '高',
+};
+
+/** 操作日志动作中文标签（与后端 AuditAction 常量对齐）。 */
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  login: '登录',
+  admin_create: '创建管理员',
+  admin_enable: '启用管理员',
+  admin_disable: '禁用管理员',
+  admin_reset_password: '重置密码',
+  member_update: '修改会员',
+  config_update: '修改配置',
+  withdrawal_approve: '提现通过',
+  withdrawal_reject: '提现驳回',
+  withdrawal_paid: '提现打款',
+};
+
+/** 操作日志模块中文标签（与后端 AuditModuleCode 常量对齐）。 */
+export const AUDIT_MODULE_LABELS: Record<string, string> = {
+  auth: '认证',
+  admin: '管理后台',
+  config: '系统配置',
+  withdrawal: '提现',
+  ticket: '工单',
 };

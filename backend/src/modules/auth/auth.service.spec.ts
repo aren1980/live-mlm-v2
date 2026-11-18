@@ -20,6 +20,7 @@ describe('AuthService', () => {
   let jwtService: { signAsync: jest.Mock };
   let referralService: { validateReferralCode: jest.Mock; buildReferralChain: jest.Mock };
   let dataSource: { transaction: jest.Mock };
+  let auditService: { log: jest.Mock };
 
   beforeEach(() => {
     userRepo = { findOne: jest.fn() };
@@ -30,6 +31,7 @@ describe('AuthService', () => {
       buildReferralChain: jest.fn().mockResolvedValue(undefined),
     };
     dataSource = { transaction: jest.fn() };
+    auditService = { log: jest.fn() };
 
     service = new AuthService(
       userRepo as never,
@@ -37,6 +39,7 @@ describe('AuthService', () => {
       jwtService as never,
       referralService as never,
       dataSource as never,
+      auditService as never,
     );
   });
 

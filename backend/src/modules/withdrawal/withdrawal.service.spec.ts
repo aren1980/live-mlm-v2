@@ -12,6 +12,7 @@ describe('WithdrawalService', () => {
   let withdrawalRepo: { findOne: jest.Mock; findAndCount: jest.Mock; create: jest.Mock; save: jest.Mock };
   let bonusConfigRepo: { findOne: jest.Mock };
   let walletRepo: { findOne: jest.Mock; save: jest.Mock };
+  let auditService: { log: jest.Mock };
 
   beforeEach(() => {
     dataSource = { transaction: jest.fn(async (cb: (m: unknown) => unknown) => cb(manager)) };
@@ -24,6 +25,7 @@ describe('WithdrawalService', () => {
     };
     bonusConfigRepo = { findOne: jest.fn() };
     walletRepo = { findOne: jest.fn(), save: jest.fn(async (v: unknown) => v) };
+    auditService = { log: jest.fn() };
 
     manager.getRepository.mockImplementation((entity: unknown) => {
       if (entity === Wallet) return walletRepo;
@@ -31,7 +33,12 @@ describe('WithdrawalService', () => {
       return withdrawalRepo;
     });
 
-    service = new WithdrawalService(dataSource as never, withdrawalRepo as never, bonusConfigRepo as never);
+    service = new WithdrawalService(
+      dataSource as never,
+      withdrawalRepo as never,
+      bonusConfigRepo as never,
+      auditService as never,
+    );
   });
 
   function config(params: Record<string, unknown> = {}): BonusConfig {

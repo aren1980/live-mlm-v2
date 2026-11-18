@@ -4,10 +4,13 @@ import { Avatar, Button, Dropdown, Layout, Menu, Space, Tag, Typography } from '
 import {
   ApartmentOutlined,
   BarChartOutlined,
+  CustomerServiceOutlined,
   DashboardOutlined,
+  HistoryOutlined,
   LogoutOutlined,
   MoneyCollectOutlined,
   NotificationOutlined,
+  SafetyOutlined,
   SettingOutlined,
   ShopOutlined,
   ShoppingOutlined,
@@ -32,6 +35,9 @@ const MENU_ITEMS = [
   { key: '/admin/products', icon: <ShoppingOutlined />, label: '商品管理' },
   { key: '/admin/wallet', icon: <WalletOutlined />, label: '钱包流水' },
   { key: '/admin/messages', icon: <NotificationOutlined />, label: '消息公告' },
+  { key: '/admin/tickets', icon: <CustomerServiceOutlined />, label: '客服工单' },
+  { key: '/admin/permissions', icon: <SafetyOutlined />, label: '权限管理' },
+  { key: '/admin/audit-logs', icon: <HistoryOutlined />, label: '操作日志' },
   { key: '/admin/settings', icon: <SettingOutlined />, label: '系统设置' },
 ];
 

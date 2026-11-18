@@ -11,3 +11,5 @@ export { WithdrawalMethod } from './withdrawal-method.enum';
 export { Level } from './level.enum';
 export { WalletTransactionType } from './wallet-transaction-type.enum';
 export { MessageType } from './message-type.enum';
+export { TicketStatus } from './ticket-status.enum';
+export { TicketPriority } from './ticket-priority.enum';

@@ -10,6 +10,8 @@ import { Level, UserRole, UserStatus } from '../../common/enums';
 import { JwtPayload } from '../../common/types/jwt-payload.interface';
 import { BizException } from '../../common/exceptions/business.exception';
 import { ErrorCode } from '../../common/constants/error-code.constant';
+import { AuditAction, AuditModuleCode } from '../../common/constants/audit-action.constant';
+import { AuditService } from '../audit/audit.service';
 import { generateReferralCode } from '../../common/utils/random.util';
 import { ReferralService } from '../referral/referral.service';
 import { RegisterDto } from './dto/register.dto';
@@ -48,6 +50,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly referralService: ReferralService,
     private readonly dataSource: DataSource,
+    private readonly auditService: AuditService,
   ) {}
 
   /**
@@ -128,6 +131,15 @@ export class AuthService {
 
     if (user.status !== UserStatus.ACTIVE) {
       throw new BizException('账号已被冻结或拉黑', ErrorCode.USER_DISABLED, HttpStatus.FORBIDDEN);
+    }
+
+    if (user.role === UserRole.ADMIN) {
+      await this.auditService.log({
+        adminId: user.id,
+        action: AuditAction.LOGIN,
+        module: AuditModuleCode.AUTH,
+        description: `管理员 ${user.username} 登录系统`,
+      });
     }
 
     return { accessToken: await this.signToken(user), user: this.toSafeUser(user) };

@@ -16,6 +16,7 @@ describe('AdminService', () => {
   let commissionRepo: { createQueryBuilder: jest.Mock };
   let promotionRepo: { create: jest.Mock; save: jest.Mock };
   let referralService: { getAncestors: jest.Mock; getDescendants: jest.Mock; getTeamTree: jest.Mock };
+  let auditService: { log: jest.Mock };
   let service: AdminService;
 
   beforeEach(() => {
@@ -31,6 +32,7 @@ describe('AdminService', () => {
     commissionRepo = { createQueryBuilder: jest.fn() };
     promotionRepo = { create: jest.fn(), save: jest.fn() };
     referralService = { getAncestors: jest.fn(), getDescendants: jest.fn(), getTeamTree: jest.fn() };
+    auditService = { log: jest.fn() };
 
     service = new AdminService(
       userRepo as never,
@@ -39,6 +41,7 @@ describe('AdminService', () => {
       commissionRepo as never,
       promotionRepo as never,
       referralService as never,
+      auditService as never,
     );
   });
 

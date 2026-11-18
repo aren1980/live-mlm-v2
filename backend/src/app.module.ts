@@ -32,6 +32,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { SystemConfigModule } from './modules/config/config.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { MessageModule } from './modules/message/message.module';
+import { TicketModule } from './modules/ticket/ticket.module';
 
 /**
  * 全局模块装配：
@@ -89,6 +90,7 @@ import { MessageModule } from './modules/message/message.module';
     SystemConfigModule,
     UploadModule,
     MessageModule,
+    TicketModule,
   ],
   controllers: [AppController],
   providers: [

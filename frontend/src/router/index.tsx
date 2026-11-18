@@ -17,6 +17,7 @@ import Team from '@/pages/Team';
 import Withdrawals from '@/pages/Withdrawals';
 import Wallet from '@/pages/Wallet';
 import Messages from '@/pages/Messages';
+import Tickets from '@/pages/Tickets';
 import AdminDashboard from '@/pages/admin/AdminDashboard';
 import AdminUsers from '@/pages/admin/AdminUsers';
 import AdminNetwork from '@/pages/admin/AdminNetwork';
@@ -25,6 +26,9 @@ import AdminReports from '@/pages/admin/AdminReports';
 import AdminSettings from '@/pages/admin/AdminSettings';
 import AdminWalletTransactions from '@/pages/admin/AdminWalletTransactions';
 import AdminMessages from '@/pages/admin/AdminMessages';
+import AdminPermissions from '@/pages/admin/AdminPermissions';
+import AdminAuditLogs from '@/pages/admin/AdminAuditLogs';
+import AdminTickets from '@/pages/admin/AdminTickets';
 
 /** 登录守卫：未登录跳转 /login，并记录来源路径供登录后回跳。 */
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -97,6 +101,7 @@ export const router = createBrowserRouter([
       { path: 'withdrawals', element: <Withdrawals /> },
       { path: 'wallet', element: <Wallet /> },
       { path: 'messages', element: <Messages /> },
+      { path: 'tickets', element: <Tickets /> },
     ],
   },
   {
@@ -116,6 +121,9 @@ export const router = createBrowserRouter([
       { path: 'products', element: <Products /> },
       { path: 'wallet', element: <AdminWalletTransactions /> },
       { path: 'messages', element: <AdminMessages /> },
+      { path: 'permissions', element: <AdminPermissions /> },
+      { path: 'audit-logs', element: <AdminAuditLogs /> },
+      { path: 'tickets', element: <AdminTickets /> },
       { path: 'settings', element: <AdminSettings /> },
     ],
   },
