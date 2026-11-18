@@ -13,6 +13,7 @@ import {
   ProductStatus,
   UserRole,
   UserStatus,
+  WalletTransactionType,
   WithdrawalMethod,
   WithdrawalStatus,
 } from '../common/enums';
@@ -22,6 +23,7 @@ import { Product } from '../entities/product.entity';
 import { ReferralPath } from '../entities/referral-path.entity';
 import { User } from '../entities/user.entity';
 import { Wallet } from '../entities/wallet.entity';
+import { WalletTransaction } from '../entities/wallet-transaction.entity';
 import { Withdrawal } from '../entities/withdrawal.entity';
 
 /**
@@ -59,6 +61,7 @@ export async function seedDemoData(ds: DataSource): Promise<void> {
 
   const userRepo = ds.getRepository(User);
   const walletRepo = ds.getRepository(Wallet);
+  const walletTransactionRepo = ds.getRepository(WalletTransaction);
   const productRepo = ds.getRepository(Product);
   const orderRepo = ds.getRepository(Order);
   const commissionRepo = ds.getRepository(Commission);
@@ -147,6 +150,32 @@ export async function seedDemoData(ds: DataSource): Promise<void> {
       totalEarned: (randInt(500, 20000) / 100).toFixed(2),
       totalWithdrawn: (randInt(0, 3000) / 100).toFixed(2),
     });
+  }
+
+  // ---------- 3.5 钱包流水（为演示钱包页造数据） ----------
+  for (const u of users) {
+    const wallet = await walletRepo.findOneBy({ userId: u.id });
+    const balanceNow = wallet?.balance ?? '0.00';
+    await walletTransactionRepo.save([
+      {
+        userId: u.id,
+        type: WalletTransactionType.CREDIT,
+        amount: (randInt(100, 3000) / 100).toFixed(2),
+        balanceAfter: balanceNow,
+        reason: '佣金解冻入账',
+        refType: 'commission',
+        refId: null,
+      },
+      {
+        userId: u.id,
+        type: WalletTransactionType.DEBIT,
+        amount: (randInt(50, 800) / 100).toFixed(2),
+        balanceAfter: balanceNow,
+        reason: '提现申请扣款',
+        refType: 'withdrawal',
+        refId: null,
+      },
+    ]);
   }
 
   // ---------- 4. 订单（50 笔，近 30 天） ----------
@@ -256,7 +285,7 @@ export async function seedDemoData(ds: DataSource): Promise<void> {
     await withdrawalRepo.update(w.id, { createdAt: dateAgo(randInt(1, 25), randInt(0, 6)) } as any);
   }
 
-  console.log('[demo] 演示数据造入完成：商品 6 / 会员 20 / 订单 50 / 佣金（completed 订单）/ 提现 8');
+  console.log('[demo] 演示数据造入完成：商品 6 / 会员 20 / 订单 50 / 佣金（completed 订单）/ 提现 8 / 钱包流水');
 }
 
 async function bootstrap(): Promise<void> {

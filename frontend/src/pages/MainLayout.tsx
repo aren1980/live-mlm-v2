@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Avatar, Button, Dropdown, Layout, Menu, Space, Tag, Typography } from 'antd';
+import { Avatar, Badge, Button, Dropdown, Layout, Menu, Space, Tag, Typography } from 'antd';
 import {
   AccountBookOutlined,
+  BellOutlined,
   DashboardOutlined,
   LogoutOutlined,
   MoneyCollectOutlined,
@@ -10,9 +11,11 @@ import {
   ShoppingOutlined,
   TeamOutlined,
   UserOutlined,
+  WalletOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { authApi } from '@/api/auth';
+import { messageApi } from '@/api/message';
 import { useAuthStore } from '@/store/auth.store';
 import { LEVEL_LABELS, USER_ROLE_LABELS } from '@/utils/labels';
 
@@ -26,6 +29,8 @@ const MENU_ITEMS = [
   { key: '/commissions', icon: <MoneyCollectOutlined />, label: '我的佣金' },
   { key: '/team', icon: <TeamOutlined />, label: '我的团队' },
   { key: '/withdrawals', icon: <AccountBookOutlined />, label: '提现' },
+  { key: '/wallet', icon: <WalletOutlined />, label: '钱包' },
+  { key: '/messages', icon: <BellOutlined />, label: '消息' },
 ];
 
 /** 主布局：侧边栏导航 + 顶栏（用户信息、退出），子路由经 Outlet 渲染。 */
@@ -50,6 +55,14 @@ export default function MainLayout() {
       setUser(meQuery.data);
     }
   }, [meQuery.data, setUser]);
+
+  // 顶栏消息铃铛：轮询未读数（后台每 60s 刷新一次）。
+  const unreadQuery = useQuery({
+    queryKey: ['unread-count'],
+    queryFn: messageApi.unreadCount,
+    enabled: Boolean(token),
+    refetchInterval: 60 * 1000,
+  });
 
   const selectedKey = useMemo(() => {
     const match = MENU_ITEMS.find((item) => location.pathname.startsWith(item.key));
@@ -102,6 +115,14 @@ export default function MainLayout() {
             boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
           }}
         >
+          <Badge count={unreadQuery.data?.count ?? 0} size="small" style={{ marginRight: 20 }}>
+            <Button
+              type="text"
+              aria-label="消息"
+              icon={<BellOutlined />}
+              onClick={() => navigate('/messages')}
+            />
+          </Badge>
           <Dropdown
             menu={{
               items: [

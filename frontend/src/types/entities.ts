@@ -7,12 +7,14 @@ import type {
   CommissionStatus,
   CommissionType,
   Level,
+  MessageType,
   OrderStatus,
   ProductCategory,
   ProductStatus,
   SettlementStatus,
   UserRole,
   UserStatus,
+  WalletTransactionType,
   WithdrawalMethod,
   WithdrawalStatus,
 } from './enums';
@@ -402,4 +404,105 @@ export interface AdminCommissionItem extends Commission {
 export interface SystemConfigs {
   commissionConfigs: CommissionConfig[];
   bonusConfigs: BonusConfig[];
+}
+
+/** 钱包流水。 */
+export interface WalletTransaction {
+  id: number;
+  userId: number;
+  type: WalletTransactionType;
+  amount: string;
+  balanceAfter: string;
+  reason: string;
+  refType: string | null;
+  refId: number | null;
+  createdAt: string;
+}
+
+/** 消息/公告。 */
+export interface Message {
+  id: number;
+  userId: number | null;
+  type: MessageType;
+  title: string;
+  content: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+/** 会员消息分页结果（含未读数）。 */
+export interface MessagePage {
+  items: Message[];
+  total: number;
+  page: number;
+  pageSize: number;
+  unreadCount: number;
+}
+
+/** 网络管理树节点（admin）。 */
+export interface NetworkTreeNode {
+  id: number;
+  username: string;
+  referralCode: string;
+  level: Level;
+  pvTotal: number;
+  depth: number;
+  directCount: number;
+  teamSize: number;
+  children: NetworkTreeNode[];
+}
+
+/** 网络管理下级列表项。 */
+export interface NetworkMemberItem {
+  userId: number;
+  username: string;
+  phone: string | null;
+  referralCode: string;
+  level: Level;
+  pvTotal: number;
+  status: UserStatus;
+  depth: number;
+}
+
+/** 网络管理会员搜索项。 */
+export interface NetworkSearchItem {
+  id: number;
+  username: string;
+  phone: string | null;
+  referralCode: string;
+  level: Level;
+  pvTotal: number;
+  status: UserStatus;
+}
+
+/** 网络统计。 */
+export interface NetworkStats {
+  totalMembers: number;
+  activeMembers: number;
+  maxDepth: number;
+  levelDistribution: { level: Level; count: number }[];
+}
+
+/** 单个商品销售统计。 */
+export interface ProductSalesStat {
+  productId: number;
+  name: string;
+  category: ProductCategory;
+  status: ProductStatus;
+  price: string;
+  pv: number;
+  salesCount: number;
+  salesAmount: string;
+  totalPv: number;
+}
+
+/** 商品销售统计聚合结果。 */
+export interface ProductSalesStats {
+  items: ProductSalesStat[];
+  summary: {
+    productCount: number;
+    totalSalesCount: number;
+    totalSalesAmount: string;
+    totalPv: number;
+  };
 }

@@ -9,3 +9,5 @@ export { ProductStatus } from './product-status.enum';
 export { SettlementStatus } from './settlement-status.enum';
 export { WithdrawalMethod } from './withdrawal-method.enum';
 export { Level } from './level.enum';
+export { WalletTransactionType } from './wallet-transaction-type.enum';
+export { MessageType } from './message-type.enum';

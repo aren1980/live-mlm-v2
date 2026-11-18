@@ -15,11 +15,16 @@ import Orders from '@/pages/Orders';
 import Commissions from '@/pages/Commissions';
 import Team from '@/pages/Team';
 import Withdrawals from '@/pages/Withdrawals';
+import Wallet from '@/pages/Wallet';
+import Messages from '@/pages/Messages';
 import AdminDashboard from '@/pages/admin/AdminDashboard';
 import AdminUsers from '@/pages/admin/AdminUsers';
+import AdminNetwork from '@/pages/admin/AdminNetwork';
 import AdminCommissions from '@/pages/admin/AdminCommissions';
 import AdminReports from '@/pages/admin/AdminReports';
 import AdminSettings from '@/pages/admin/AdminSettings';
+import AdminWalletTransactions from '@/pages/admin/AdminWalletTransactions';
+import AdminMessages from '@/pages/admin/AdminMessages';
 
 /** 登录守卫：未登录跳转 /login，并记录来源路径供登录后回跳。 */
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -90,6 +95,8 @@ export const router = createBrowserRouter([
       { path: 'commissions', element: <Commissions /> },
       { path: 'team', element: <Team /> },
       { path: 'withdrawals', element: <Withdrawals /> },
+      { path: 'wallet', element: <Wallet /> },
+      { path: 'messages', element: <Messages /> },
     ],
   },
   {
@@ -103,10 +110,13 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/admin/dashboard" replace /> },
       { path: 'dashboard', element: <AdminDashboard /> },
       { path: 'users', element: <AdminUsers /> },
+      { path: 'network', element: <AdminNetwork /> },
       { path: 'commissions', element: <AdminCommissions /> },
       { path: 'reports', element: <AdminReports /> },
-      { path: 'settings', element: <AdminSettings /> },
       { path: 'products', element: <Products /> },
+      { path: 'wallet', element: <AdminWalletTransactions /> },
+      { path: 'messages', element: <AdminMessages /> },
+      { path: 'settings', element: <AdminSettings /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

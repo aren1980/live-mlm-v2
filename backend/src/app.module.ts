@@ -31,6 +31,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { SystemConfigModule } from './modules/config/config.module';
 import { UploadModule } from './modules/upload/upload.module';
+import { MessageModule } from './modules/message/message.module';
 
 /**
  * 全局模块装配：
@@ -87,6 +88,7 @@ import { UploadModule } from './modules/upload/upload.module';
     ReportsModule,
     SystemConfigModule,
     UploadModule,
+    MessageModule,
   ],
   controllers: [AppController],
   providers: [

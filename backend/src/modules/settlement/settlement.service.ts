@@ -8,10 +8,16 @@ import { Product } from '../../entities/product.entity';
 import { User } from '../../entities/user.entity';
 import { Commission } from '../../entities/commission.entity';
 import { Wallet } from '../../entities/wallet.entity';
+import { WalletTransaction } from '../../entities/wallet-transaction.entity';
 import { SettlementTask } from '../../entities/settlement-task.entity';
 import { CommissionConfig } from '../../entities/commission-config.entity';
 import { BonusConfig } from '../../entities/bonus-config.entity';
-import { CommissionStatus, OrderStatus, SettlementStatus } from '../../common/enums';
+import {
+  CommissionStatus,
+  OrderStatus,
+  SettlementStatus,
+  WalletTransactionType,
+} from '../../common/enums';
 import { BizException } from '../../common/exceptions/business.exception';
 import { ErrorCode } from '../../common/constants/error-code.constant';
 import { MAX_COMMISSION_DEPTH, ReferralService } from '../referral/referral.service';
@@ -130,6 +136,20 @@ export class SettlementService {
           wallet.frozenBalance = new Decimal(wallet.frozenBalance).minus(commission.amount).toFixed(2);
           wallet.balance = new Decimal(wallet.balance).plus(commission.amount).toFixed(2);
           await walletRepo.save(wallet);
+
+          // 记录钱包流水：佣金解冻入账（credit）。
+          const transactionRepo = manager.getRepository(WalletTransaction);
+          await transactionRepo.save(
+            transactionRepo.create({
+              userId: commission.beneficiaryId,
+              type: WalletTransactionType.CREDIT,
+              amount: commission.amount,
+              balanceAfter: wallet.balance,
+              reason: '佣金解冻入账',
+              refType: 'commission',
+              refId: commission.id,
+            }),
+          );
         }
         released += 1;
       }

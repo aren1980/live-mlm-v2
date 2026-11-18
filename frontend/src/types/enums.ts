@@ -76,5 +76,17 @@ export enum Level {
   V5 = 'V5',
 }
 
+/** 钱包流水方向。 */
+export enum WalletTransactionType {
+  CREDIT = 'credit',
+  DEBIT = 'debit',
+}
+
+/** 消息类型。 */
+export enum MessageType {
+  ANNOUNCEMENT = 'announcement',
+  NOTIFICATION = 'notification',
+}
+
 /** 可选奖金编码。 */
 export type BonusCode = 'pairing' | 'management';

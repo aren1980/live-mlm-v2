@@ -10,6 +10,8 @@ import { Withdrawal } from './withdrawal.entity';
 import { PromotionRecord } from './promotion-record.entity';
 import { SettlementTask } from './settlement-task.entity';
 import { RiskBlacklist } from './risk-blacklist.entity';
+import { WalletTransaction } from './wallet-transaction.entity';
+import { Message } from './message.entity';
 
 export {
   User,
@@ -24,6 +26,8 @@ export {
   PromotionRecord,
   SettlementTask,
   RiskBlacklist,
+  WalletTransaction,
+  Message,
 };
 
 /** 全量实体注册表（供 TypeOrmModule.forFeature 或 DataSource 显式加载使用）。 */
@@ -40,4 +44,6 @@ export const entities = [
   PromotionRecord,
   SettlementTask,
   RiskBlacklist,
+  WalletTransaction,
+  Message,
 ];

@@ -2,15 +2,18 @@ import { useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, Button, Dropdown, Layout, Menu, Space, Tag, Typography } from 'antd';
 import {
+  ApartmentOutlined,
   BarChartOutlined,
   DashboardOutlined,
   LogoutOutlined,
   MoneyCollectOutlined,
+  NotificationOutlined,
   SettingOutlined,
   ShopOutlined,
   ShoppingOutlined,
   TeamOutlined,
   UserOutlined,
+  WalletOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { authApi } from '@/api/auth';
@@ -23,10 +26,13 @@ const { Text } = Typography;
 const MENU_ITEMS = [
   { key: '/admin/dashboard', icon: <DashboardOutlined />, label: '数据看板' },
   { key: '/admin/users', icon: <TeamOutlined />, label: '会员管理' },
+  { key: '/admin/network', icon: <ApartmentOutlined />, label: '网络管理' },
   { key: '/admin/commissions', icon: <MoneyCollectOutlined />, label: '佣金发放' },
   { key: '/admin/reports', icon: <BarChartOutlined />, label: '报表中心' },
-  { key: '/admin/settings', icon: <SettingOutlined />, label: '系统设置' },
   { key: '/admin/products', icon: <ShoppingOutlined />, label: '商品管理' },
+  { key: '/admin/wallet', icon: <WalletOutlined />, label: '钱包流水' },
+  { key: '/admin/messages', icon: <NotificationOutlined />, label: '消息公告' },
+  { key: '/admin/settings', icon: <SettingOutlined />, label: '系统设置' },
 ];
 
 /** 管理后台布局：独立侧边栏 + 顶栏（用户信息、返回会员端、退出）。 */

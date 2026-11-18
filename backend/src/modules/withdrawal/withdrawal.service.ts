@@ -4,9 +4,10 @@ import { DataSource, EntityManager, FindOptionsWhere, Repository } from 'typeorm
 import { Decimal } from 'decimal.js';
 
 import { Wallet } from '../../entities/wallet.entity';
+import { WalletTransaction } from '../../entities/wallet-transaction.entity';
 import { Withdrawal } from '../../entities/withdrawal.entity';
 import { BonusConfig } from '../../entities/bonus-config.entity';
-import { UserRole, WithdrawalStatus } from '../../common/enums';
+import { UserRole, WalletTransactionType, WithdrawalStatus } from '../../common/enums';
 import { BizException } from '../../common/exceptions/business.exception';
 import { ErrorCode } from '../../common/constants/error-code.constant';
 import { ApplyWithdrawalDto } from './dto/apply-withdrawal.dto';
@@ -79,7 +80,7 @@ export class WithdrawalService {
       await manager.getRepository(Wallet).save(wallet);
 
       const withdrawalRepo = manager.getRepository(Withdrawal);
-      return withdrawalRepo.save(
+      const withdrawal = await withdrawalRepo.save(
         withdrawalRepo.create({
           userId,
           amount: amount.toFixed(2),
@@ -90,6 +91,22 @@ export class WithdrawalService {
           status: config.autoApprove ? WithdrawalStatus.APPROVED : WithdrawalStatus.PENDING,
         }),
       );
+
+      // 记录钱包流水：提现申请扣款（debit）。
+      const transactionRepo = manager.getRepository(WalletTransaction);
+      await transactionRepo.save(
+        transactionRepo.create({
+          userId,
+          type: WalletTransactionType.DEBIT,
+          amount: amount.toFixed(2),
+          balanceAfter: after,
+          reason: '提现申请扣款',
+          refType: 'withdrawal',
+          refId: withdrawal.id,
+        }),
+      );
+
+      return withdrawal;
     });
 
     return { withdrawal, fee, netAmount };

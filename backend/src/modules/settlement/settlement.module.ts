@@ -7,6 +7,7 @@ import { Product } from '../../entities/product.entity';
 import { User } from '../../entities/user.entity';
 import { Commission } from '../../entities/commission.entity';
 import { Wallet } from '../../entities/wallet.entity';
+import { WalletTransaction } from '../../entities/wallet-transaction.entity';
 import { SettlementTask } from '../../entities/settlement-task.entity';
 import { CommissionConfig } from '../../entities/commission-config.entity';
 import { BonusConfig } from '../../entities/bonus-config.entity';
@@ -33,6 +34,7 @@ import { SettlementDispatcher } from './settlement.dispatcher';
       User,
       Commission,
       Wallet,
+      WalletTransaction,
       SettlementTask,
       CommissionConfig,
       BonusConfig,

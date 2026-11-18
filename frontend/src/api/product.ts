@@ -1,6 +1,6 @@
 import { request } from './client';
 import type { Paginated } from '@/types/api';
-import type { Product } from '@/types/entities';
+import type { Product, ProductSalesStats } from '@/types/entities';
 import type { ProductCategory, ProductStatus } from '@/types/enums';
 
 /** 商品分页/筛选参数。 */
@@ -30,6 +30,12 @@ export interface CreateProductPayload {
 /** 更新商品请求体（全字段可选）。 */
 export type UpdateProductPayload = Partial<CreateProductPayload>;
 
+/** 批量上下架请求体。 */
+export interface BatchProductStatusPayload {
+  ids: number[];
+  status: ProductStatus;
+}
+
 /** 查询商品列表。 */
 export function listProducts(params: ProductQuery = {}): Promise<Paginated<Product>> {
   return request<Paginated<Product>>({ url: '/products', method: 'GET', params });
@@ -50,9 +56,21 @@ export function removeProduct(id: number): Promise<void> {
   return request<void>({ url: `/products/${id}`, method: 'DELETE' });
 }
 
+/** 商品销售统计（admin）。 */
+export function getProductStats(): Promise<ProductSalesStats> {
+  return request<ProductSalesStats>({ url: '/admin/products/stats', method: 'GET' });
+}
+
+/** 批量上下架（admin）。 */
+export function batchProductStatus(payload: BatchProductStatusPayload): Promise<{ updated: number }> {
+  return request<{ updated: number }>({ url: '/admin/products/batch-status', method: 'POST', data: payload });
+}
+
 export const productApi = {
   list: listProducts,
   create: createProduct,
   update: updateProduct,
   remove: removeProduct,
+  stats: getProductStats,
+  batchStatus: batchProductStatus,
 };

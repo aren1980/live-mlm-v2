@@ -6,11 +6,13 @@ import {
   CommissionStatus,
   CommissionType,
   Level,
+  MessageType,
   OrderStatus,
   ProductCategory,
   ProductStatus,
   UserRole,
   UserStatus,
+  WalletTransactionType,
   WithdrawalMethod,
   WithdrawalStatus,
 } from '@/types/enums';
@@ -82,4 +84,14 @@ export const LEVEL_LABELS: Record<Level, string> = {
   [Level.V3]: 'V3 高级经销商',
   [Level.V4]: 'V4 合伙人',
   [Level.V5]: 'V5 联合创始人',
+};
+
+export const WALLET_TRANSACTION_TYPE_LABELS: Record<WalletTransactionType, string> = {
+  [WalletTransactionType.CREDIT]: '收入',
+  [WalletTransactionType.DEBIT]: '支出',
+};
+
+export const MESSAGE_TYPE_LABELS: Record<MessageType, string> = {
+  [MessageType.ANNOUNCEMENT]: '公告',
+  [MessageType.NOTIFICATION]: '通知',
 };

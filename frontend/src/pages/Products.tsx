@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState, type Key } from 'react';
 import {
   App,
   Button,
@@ -13,6 +13,7 @@ import {
   Row,
   Select,
   Space,
+  Statistic,
   Switch,
   Table,
   Tag,
@@ -24,7 +25,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { productApi, type CreateProductPayload } from '@/api/product';
 import { uploadImage } from '@/api/upload';
 import { useAuthStore } from '@/store/auth.store';
-import type { Product } from '@/types/entities';
+import type { Product, ProductSalesStat } from '@/types/entities';
 import { ProductCategory, ProductStatus, UserRole } from '@/types/enums';
 import { formatDateTime, formatMoney, formatPv } from '@/utils/format';
 import { PRODUCT_CATEGORY_LABELS, PRODUCT_STATUS_LABELS } from '@/utils/labels';
@@ -85,11 +86,38 @@ export default function Products() {
   const [form] = Form.useForm<ProductFormValues>();
   const [coverFileList, setCoverFileList] = useState<UploadFile[]>([]);
   const [imagesFileList, setImagesFileList] = useState<UploadFile[]>([]);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([]);
 
   const productsQuery = useQuery({
     queryKey: ['products', { page, pageSize, category, status }],
     queryFn: () => productApi.list({ page, pageSize, category, status }),
   });
+
+  const statsQuery = useQuery({
+    queryKey: ['admin', 'products', 'stats'],
+    queryFn: productApi.stats,
+    enabled: isAdmin,
+  });
+
+  const batchStatusMutation = useMutation({
+    mutationFn: ({ ids, nextStatus }: { ids: number[]; nextStatus: ProductStatus }) =>
+      productApi.batchStatus({ ids, status: nextStatus }),
+    onSuccess: () => {
+      message.success('批量操作成功');
+      setSelectedRowKeys([]);
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'products', 'stats'] });
+    },
+    onError: (err: Error) => message.error(err.message),
+  });
+
+  const statsMap = useMemo(() => {
+    const map = new Map<number, ProductSalesStat>();
+    for (const item of statsQuery.data?.items ?? []) {
+      map.set(item.productId, item);
+    }
+    return map;
+  }, [statsQuery.data]);
 
   const saveMutation = useMutation({
     mutationFn: async (values: ProductFormValues) => {
@@ -254,6 +282,24 @@ export default function Products() {
       render: (value: string) => `¥${formatMoney(value)}`,
     },
     { title: 'PV', dataIndex: 'pv', width: 80, align: 'right', render: (v: number) => formatPv(v) },
+    ...(isAdmin
+      ? [
+          {
+            title: '销量',
+            key: 'salesCount',
+            width: 90,
+            align: 'right' as const,
+            render: (_: unknown, record: Product) => statsMap.get(record.id)?.salesCount ?? 0,
+          },
+          {
+            title: '销售额',
+            key: 'salesAmount',
+            width: 130,
+            align: 'right' as const,
+            render: (_: unknown, record: Product) => `¥${formatMoney(statsMap.get(record.id)?.salesAmount)}`,
+          },
+        ]
+      : []),
     {
       title: '佣金',
       dataIndex: 'isCommissionEnabled',
@@ -308,12 +354,59 @@ export default function Products() {
       title="商品列表"
       extra={
         isAdmin ? (
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            新增商品
-          </Button>
+          <Space wrap>
+            <Button
+              disabled={selectedRowKeys.length === 0}
+              onClick={() =>
+                batchStatusMutation.mutate({
+                  ids: selectedRowKeys.map(Number),
+                  nextStatus: ProductStatus.ON_SALE,
+                })
+              }
+            >
+              批量上架
+            </Button>
+            <Button
+              danger
+              disabled={selectedRowKeys.length === 0}
+              onClick={() =>
+                batchStatusMutation.mutate({
+                  ids: selectedRowKeys.map(Number),
+                  nextStatus: ProductStatus.OFF_SALE,
+                })
+              }
+            >
+              批量下架
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+              新增商品
+            </Button>
+          </Space>
         ) : null
       }
     >
+      {isAdmin ? (
+        <Row gutter={16} style={{ marginBottom: 16 }}>
+          <Col xs={12} sm={6}>
+            <Statistic title="商品总数" value={statsQuery.data?.summary.productCount ?? 0} />
+          </Col>
+          <Col xs={12} sm={6}>
+            <Statistic title="总销量" value={statsQuery.data?.summary.totalSalesCount ?? 0} />
+          </Col>
+          <Col xs={12} sm={6}>
+            <Statistic
+              title="总销售额"
+              value={Number(statsQuery.data?.summary.totalSalesAmount ?? 0)}
+              precision={2}
+              prefix="¥"
+            />
+          </Col>
+          <Col xs={12} sm={6}>
+            <Statistic title="总PV" value={statsQuery.data?.summary.totalPv ?? 0} />
+          </Col>
+        </Row>
+      ) : null}
+
       <Space style={{ marginBottom: 16 }} wrap>
         <Select
           placeholder="品类"
@@ -344,6 +437,14 @@ export default function Products() {
         loading={productsQuery.isPending}
         columns={columns}
         dataSource={productsQuery.data?.items ?? []}
+        rowSelection={
+          isAdmin
+            ? {
+                selectedRowKeys,
+                onChange: (keys) => setSelectedRowKeys(keys),
+              }
+            : undefined
+        }
         scroll={{ x: 1100 }}
         pagination={{
           current: page,
