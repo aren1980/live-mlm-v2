@@ -1,0 +1,45 @@
+sequenceDiagram
+    autonumber
+    participant U as 用户/前端
+    participant O as OrderService
+    participant Pay as 支付渠道
+    participant R as ReferralService
+    participant E as CommissionEngine
+    participant L as LevelService
+    participant S as SettlementService
+    participant W as WithdrawalService
+    participant DB as PostgreSQL
+
+    U->>O: 提交订单(商品, 数量)
+    O->>DB: 校验商品/价格/PV，创建订单(status=pending)
+    O-->>U: 返回 order_no
+
+    U->>Pay: 支付(order_no)
+    Pay-->>DB: 回调更新订单(status=paid, paid_at=now)
+
+    U->>O: 确认收货 / 课程开通
+    O->>DB: 更新订单(status=completed, completed_at=now)
+    O->>S: settleOrder(orderId)
+
+    S->>S: 幂等校验(settlement_tasks 无记录)
+    S->>R: getAncestors(buyerId, maxDepth=2)
+    R->>DB: 查 referral_paths 取 depth IN (1,2) 祖先
+    R-->>S: 一级/二级上级列表
+
+    S->>E: calculate(order, ancestors, configs)
+    E->>E: 计算 零售利润 / 推荐(一级) / 分销(二级) / 级差 奖金
+    E-->>S: 佣金明细列表(CommissionDTO)
+
+    S->>DB: 事务写入 commissions + wallets + settlement_tasks
+
+    S->>L: evaluate(受益用户) 累计 PV 晋升判定
+    L->>DB: 更新 users.level + promotion_records
+    L-->>S: 晋升结果
+
+    S-->>O: 结算完成
+
+    U->>W: 申请提现(amount)
+    W->>DB: 行级锁冻结余额，创建 withdrawals(status=pending)
+    W-->>U: 提现单已提交
+    W->>DB: 审核通过 → 更新 withdrawals(status=paid) + 扣减冻结
+    W-->>U: 打款成功

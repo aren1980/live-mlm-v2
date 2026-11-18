@@ -1,0 +1,160 @@
+classDiagram
+    %% TS 类型约定：id 用 number（DB bigint）；金额用 Decimal（decimal.js/string，DB numeric(12,2)）；时间用 Date；jsonb 用 Record<string, any>
+    class User {
+        +number id
+        +string username
+        +string phone
+        +string email
+        +string passwordHash
+        +string role
+        +string referralCode
+        +number referrerId
+        +string level
+        +number pvTotal
+        +string status
+        +Date createdAt
+        +Date updatedAt
+    }
+
+    class ReferralPath {
+        +number id
+        +number ancestorId
+        +number descendantId
+        +number depth
+    }
+
+    class Product {
+        +number id
+        +string name
+        +string category
+        +Decimal price
+        +Decimal costPrice
+        +number pv
+        +string status
+    }
+
+    class CommissionConfig {
+        +number id
+        +string level
+        +string name
+        +Decimal directRate
+        +Decimal indirectRate
+        +number pvRequirement
+        +boolean enabled
+    }
+
+    class BonusConfig {
+        +number id
+        +string code
+        +boolean enabled
+        +Record~string, any~ params
+    }
+
+    class Order {
+        +number id
+        +string orderNo
+        +number userId
+        +number productId
+        +number quantity
+        +Decimal unitPrice
+        +Decimal totalAmount
+        +number totalPv
+        +string status
+        +Date paidAt
+        +Date completedAt
+    }
+
+    class Commission {
+        +number id
+        +number orderId
+        +number beneficiaryId
+        +number payerId
+        +string type
+        +Decimal amount
+        +Decimal rate
+        +number pv
+        +number level
+        +string status
+        +Date settledAt
+    }
+
+    class Wallet {
+        +number userId
+        +Decimal balance
+        +Decimal frozenBalance
+        +Decimal totalEarned
+        +Decimal totalWithdrawn
+    }
+
+    class Withdrawal {
+        +number id
+        +number userId
+        +Decimal amount
+        +Decimal balanceBefore
+        +Decimal balanceAfter
+        +string method
+        +string status
+        +Date createdAt
+    }
+
+    class PromotionRecord {
+        +number id
+        +number userId
+        +string fromLevel
+        +string toLevel
+        +string reason
+        +number pvAtPromotion
+    }
+
+    class SettlementTask {
+        +number id
+        +number orderId
+        +string status
+        +Record~string, any~ payload
+    }
+
+    class ReferralService {
+        +createRelation(ancestorId, descendantId)
+        +getAncestors(userId, maxDepth)
+        +checkTwoLevel(ancestorId, descendantId)
+        +getTeam(userId)
+    }
+
+    class CommissionEngine {
+        +calculate(order, ancestors, configs) CommissionDTO[]
+        +calcRetail(order)
+        +calcDirect(order, ancestor)
+        +calcIndirect(order, ancestor)
+        +calcDifferential(order, up, down)
+        +calcPairing(order)
+        +calcManagement(order)
+    }
+
+    class LevelService {
+        +evaluate(userId)
+        +getLevelConfig(level)
+        +promote(user)
+    }
+
+    class SettlementService {
+        +settleOrder(orderId)
+        +isSettled(orderId)
+        +rollback(orderId)
+    }
+
+    User "1" --> "0..1" User : referrer 推荐人
+    User "1" --> "*" ReferralPath : 参与路径
+    User "1" --> "*" Order : 下单
+    Product "1" --> "*" Order : 被购买
+    Order "1" --> "*" Commission : 产生
+    CommissionConfig --> Commission : 决定比例
+    User "1" --> "1" Wallet : 拥有
+    User "1" --> "*" Withdrawal : 发起
+    User "1" --> "*" PromotionRecord : 晋升
+    Order "1" --> "1" SettlementTask : 结算凭证
+    ReferralService --> ReferralPath : 维护
+    CommissionEngine --> CommissionConfig : 读取比例
+    CommissionEngine --> ReferralService : 查层级
+    SettlementService --> CommissionEngine : 调用
+    SettlementService --> LevelService : 触发晋升
+    SettlementService --> Order : 结算来源

@@ -1,0 +1,29 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+build/
+coverage/
+.vite/
+
+# 环境变量（示例文件保留）
+.env
+.env.local
+.env.*.local
+
+# 日志
+*.log
+npm-debug.log*
+
+# 上传的图片（演示/运行时产物）
+backend/uploads/
+
+# WorkBuddy 工作目录（项目记忆，不进仓库）
+.workbuddy/
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
