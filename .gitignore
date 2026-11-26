@@ -23,6 +23,21 @@ backend/uploads/
 # WorkBuddy 工作目录（项目记忆，不进仓库）
 .workbuddy/
 
+# ============================================================
+# 活跃版代码仓库的边界（2026-11-26）
+#
+# `corz-ai-cloud/backend` 与 `corz-ai-cloud/frontend` 是**各自独立的 git 仓库**，
+# 不由本仓库跟踪。这里显式忽略它们，是为了防止在根仓库里跑 `git add -A` 时
+# 被当成「嵌入式仓库 / 子模块」吞进来 —— 那会在 `git status` 里留下一串
+# 「modified: corz-ai-cloud/backend (untracked content)」式的噪声，
+# 并且让外层提交里出现两个 gitlink，回滚时非常难受。
+#
+# 但 `corz-ai-cloud/docs/` **要跟踪**（项目级设计文档，没有单独的仓库），
+# 所以不能整个忽略 `corz-ai-cloud/` —— 只精确忽略那两个代码目录。
+# ============================================================
+corz-ai-cloud/backend/
+corz-ai-cloud/frontend/
+
 # 系统 / 编辑器
 .DS_Store
 Thumbs.db

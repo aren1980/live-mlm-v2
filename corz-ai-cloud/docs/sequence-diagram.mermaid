@@ -1,0 +1,48 @@
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant F as React 前端
+    participant API as NestJS API
+    participant UDUN as Udun 托管钱包
+    participant Q as BullMQ Worker
+    participant DB as PostgreSQL
+
+    Note over U,DB: ① 注册与充值地址生成
+    U->>F: 注册/登录
+    F->>API: POST /auth/register
+    API->>DB: 创建 users (默认 placement=WEAK)
+    API->>UDUN: 申请 TRC20 USDT 充值地址
+    UDUN-->>API: 返回地址
+    API->>DB: 写入 udun_address_pool
+
+    Note over U,DB: ② 外部转账到账回调
+    U->>UDUN: 链上转 USDT 到地址
+    UDUN->>API: POST /deposits/callback (签名)
+    API->>API: 验签 + 幂等(udun_order_id)
+    API->>DB: deposits.status=CONFIRMED
+    API->>DB: wallets.deposit_balance += amount
+    API->>DB: wallet_transactions(DEPOSIT)
+    API-->>UDUN: 200 OK
+
+    Note over U,DB: ③ 选套餐扣余额(内部调账)
+    U->>F: 选择套餐 T2 / 锁仓 180 天
+    F->>API: POST /investments/purchase
+    API->>DB: 校验 deposit_balance >= 套餐金额
+    API->>DB: 扣 deposit_balance, 写 PURCHASE 流水
+    API->>DB: 创建 position(is_master, 锁定日利率)
+    API->>Q: 入队 落位 + 佣金任务
+    Q->>DB: 二元落位 + 触发直推/间推佣金
+    API-->>F: 返回套餐激活结果
+
+    Note over U,DB: ④ 升级(补差 delta)
+    U->>F: 升级到 T3
+    F->>API: POST /investments/upgrade
+    API->>DB: delta = T3.min - 当前本金
+    API->>DB: 扣 delta, 建新 position, 旧 position 置 REDEEMED
+    API->>Q: 以 delta 为基数触发一次佣金
+    Q->>DB: 写 commissions(type=DIRECT/INDIRECT/...)
+
+    Note over U,DB: ⑤ 每日结算
+    Q->>Q: Cron 00:10 触发
+    Q->>DB: 计算 ROI + 对碰 + 封顶/熔断
+    Q->>DB: income_balance += roi/佣金
