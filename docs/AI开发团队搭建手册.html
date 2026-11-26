@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多智能体开发团队 · 搭建手册</title>
+<style>
+  :root{
+    --ink:#1a1d21;
+    --ink-2:#3d444d;
+    --ink-3:#6b7480;
+    --line:#e3e6ea;
+    --line-2:#eef0f3;
+    --bg:#fbfbfc;
+    --paper:#ffffff;
+    --accent:#1f5eff;
+    --accent-bg:#eef3ff;
+    --warn:#c2410c;
+    --warn-bg:#fff5ed;
+    --ok:#0f7b4f;
+    --ok-bg:#eefaf3;
+    --code-bg:#f6f7f9;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15.5px;line-height:1.78;
+    -webkit-font-smoothing:antialiased;
+  }
+  .layout{display:flex;max-width:1220px;margin:0 auto;gap:0;}
+
+  /* ---------- 侧栏 ---------- */
+  nav{
+    width:236px;flex:0 0 236px;position:sticky;top:0;height:100vh;
+    padding:34px 18px 34px 24px;overflow-y:auto;
+    border-right:1px solid var(--line);
+  }
+  nav .navtitle{
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-3);font-weight:600;margin-bottom:14px;
+  }
+  nav a{
+    display:block;padding:5px 10px;margin-left:-10px;border-radius:5px;
+    color:var(--ink-2);text-decoration:none;font-size:13.5px;line-height:1.5;
+    transition:background .12s,color .12s;
+  }
+  nav a:hover{background:var(--line-2);color:var(--ink);}
+  nav a.sub{padding-left:22px;font-size:13px;color:var(--ink-3);}
+  nav .gap{height:14px;}
+
+  /* ---------- 正文 ---------- */
+  main{
+    flex:1;min-width:0;background:var(--paper);
+    padding:56px 64px 120px;border-right:1px solid var(--line);
+  }
+  .kicker{
+    font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:14px;
+  }
+  h1{
+    font-size:34px;line-height:1.28;margin:0 0 18px;font-weight:700;
+    letter-spacing:-.01em;
+  }
+  .lede{
+    font-size:16.5px;line-height:1.8;color:var(--ink-2);
+    border-left:3px solid var(--accent);padding-left:18px;margin:0 0 40px;
+  }
+  .lede strong{color:var(--ink);}
+
+  h2{
+    font-size:23px;margin:64px 0 20px;font-weight:700;letter-spacing:-.005em;
+    padding-bottom:12px;border-bottom:1px solid var(--line);
+    scroll-margin-top:24px;
+  }
+  h2 .num{
+    display:inline-block;min-width:34px;color:var(--accent);
+    font-variant-numeric:tabular-nums;font-weight:700;
+  }
+  h3{
+    font-size:17px;margin:38px 0 12px;font-weight:650;color:var(--ink);
+    scroll-margin-top:24px;
+  }
+  p{margin:0 0 15px;}
+  ul,ol{margin:0 0 16px;padding-left:22px;}
+  li{margin:6px 0;}
+  li > ul, li > ol{margin-top:6px;}
+  strong{font-weight:650;}
+  em{font-style:normal;background:linear-gradient(transparent 62%, #ffe9a8 62%);}
+
+  code{
+    font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    font-size:.875em;background:var(--code-bg);border:1px solid var(--line);
+    padding:1px 5px;border-radius:4px;color:#c0341d;white-space:nowrap;
+  }
+  pre{
+    background:var(--code-bg);border:1px solid var(--line);border-radius:8px;
+    padding:16px 18px;overflow-x:auto;margin:0 0 18px;line-height:1.65;
+  }
+  pre code{
+    background:none;border:none;padding:0;color:var(--ink-2);
+    font-size:13px;white-space:pre;
+  }
+  pre .cm{color:var(--ink-3);}
+  pre .hl{color:var(--warn);font-weight:600;}
+
+  blockquote{
+    margin:0 0 18px;padding:14px 18px;background:var(--bg);
+    border-left:3px solid var(--line);color:var(--ink-2);border-radius:0 6px 6px 0;
+  }
+  blockquote p:last-child{margin-bottom:0;}
+
+  table{
+    width:100%;border-collapse:collapse;margin:0 0 20px;font-size:14px;
+  }
+  th{
+    text-align:left;padding:9px 12px;background:var(--bg);
+    border-bottom:2px solid var(--line);font-weight:650;font-size:13px;
+    color:var(--ink-2);white-space:nowrap;
+  }
+  td{
+    padding:9px 12px;border-bottom:1px solid var(--line-2);
+    vertical-align:top;line-height:1.62;
+  }
+  tr:last-child td{border-bottom:1px solid var(--line);}
+  td code{font-size:.82em;}
+
+  /* ---------- 铁律卡片 ---------- */
+  .law{
+    border:1px solid var(--line);border-radius:10px;padding:22px 24px;
+    margin:0 0 16px;background:var(--paper);position:relative;
+  }
+  .law .n{
+    position:absolute;top:-1px;left:-1px;
+    background:var(--accent);color:#fff;font-size:11px;font-weight:700;
+    letter-spacing:.08em;padding:4px 11px;border-radius:10px 0 8px 0;
+  }
+  .law h4{margin:14px 0 8px;font-size:16.5px;font-weight:700;}
+  .law p:last-child{margin-bottom:0;}
+
+  /* ---------- 提示块 ---------- */
+  .note{
+    border-radius:8px;padding:14px 18px;margin:0 0 18px;font-size:14.5px;
+  }
+  .note.bad{background:var(--warn-bg);border-left:3px solid var(--warn);}
+  .note.good{background:var(--ok-bg);border-left:3px solid var(--ok);}
+  .note.info{background:var(--accent-bg);border-left:3px solid var(--accent);}
+  .note .tag{
+    display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;margin-bottom:6px;
+  }
+  .note.bad .tag{color:var(--warn);}
+  .note.good .tag{color:var(--ok);}
+  .note.info .tag{color:var(--accent);}
+  .note p:last-child{margin-bottom:0;}
+
+  /* ---------- 检查表 ---------- */
+  .checklist{list-style:none;padding-left:0;}
+  .checklist li{
+    padding-left:30px;position:relative;margin:9px 0;
+    border-bottom:1px dashed var(--line-2);padding-bottom:9px;
+  }
+  .checklist li:before{
+    content:"";position:absolute;left:0;top:5px;
+    width:15px;height:15px;border:1.5px solid var(--ink-3);border-radius:3px;
+  }
+
+  footer{
+    margin-top:80px;padding-top:26px;border-top:1px solid var(--line);
+    color:var(--ink-3);font-size:13.5px;
+  }
+
+  @media (max-width:1080px){
+    nav{display:none;}
+    main{padding:36px 26px 80px;border-right:none;}
+    h1{font-size:27px;}
+    h2{font-size:20px;}
+    body{font-size:15px;}
+  }
+  @media print{
+    nav{display:none;}
+    body{background:#fff;}
+    main{padding:0;border:none;}
+    h2{page-break-after:avoid;}
+    table,.law,.note{page-break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <div class="navtitle">目录</div>
+  <a href="#s0">0 · 怎么用这份文档</a>
+  <a href="#s1">1 · 三条铁律</a>
+  <a href="#s1-3">↳ 用零冒充值</a>
+  <a href="#s2">2 · 团队结构</a>
+  <a href="#s3">3 · 角色 Prompt</a>
+  <a href="#s4">4 · 派单规程</a>
+  <a href="#s5">5 · 验收规程</a>
+  <a href="#s5-2">↳ 反向自检</a>
+  <a href="#s5-4">↳ 空真检测</a>
+  <a href="#s5-6">↳ 退出码陷阱</a>
+  <a href="#s6">6 · 十二种失败模式</a>
+  <a href="#s7">7 · 启动八步</a>
+  <a href="#s8">8 · 完整案例</a>
+  <a href="#s9">9 · 自检表</a>
+  <a href="#s10">10 · 何时不用团队</a>
+  <div class="gap"></div>
+  <a href="#s11">结语</a>
+</nav>
+
+<main>
+  <div class="kicker">Team Playbook</div>
+  <h1>多智能体开发团队<br>搭建手册</h1>
+  <p class="lede">
+    这份文档可以直接交给任何支持多智能体协作的 AI，让它按同一套规程组建团队、派单、验收。<br>
+    它记录的不是「用了几个 agent」，而是<strong>一套让 agent 说的话可以被相信的判据系统</strong>。<br>
+    角色是载体，判据才是内容。
+  </p>
+
+  <h2 id="s0"><span class="num">0</span>怎么用这份文档</h2>
+  <p><strong>如果你是被交付方（另一个 AI）：</strong></p>
+  <ol>
+    <li>先读 §1 和 §5。§1 讲这套东西为什么成立，§5 是全部验收规矩。跳过 §5，你会得到一支很忙但产出不可信的团队。</li>
+    <li>§3 是可直接复制的角色 prompt。按项目规模删减，但<strong>不要删掉每个角色里的「禁止项」</strong>——那是最容易出事的边界。</li>
+    <li>§7 是启动顺序，按顺序走，别跳。</li>
+  </ol>
+  <p><strong>如果你是使用者（人）：</strong></p>
+  <ul>
+    <li>§6 的失败模式清单可以单独抽出来，当成对任何 AI 产出的审查清单——<strong>不需要团队也能用</strong>。</li>
+    <li>§9 的自检表在每次交付前过一遍。</li>
+  </ul>
+  <div class="note info">
+    <div class="tag">适用范围</div>
+    <p>3 人以上并行、跨多个文件、需要独立验证的任务。改一个文件不需要团队（见 §10）。</p>
+  </div>
+
+  <h2 id="s1"><span class="num">1</span>先讲清楚：这套团队为什么有效</h2>
+  <p>绝大多数多 agent 编排失败的真正原因，不是角色设计得不好，而是<strong>没有判据</strong>。团队产出一堆「我检查过了」「已修复」「测试通过」，而 lead 无法分辨哪句是真的。</p>
+  <p>所以核心不是分工，是三条铁律。<strong>任何角色、任何阶段都不得违反。</strong></p>
+
+  <div class="law">
+    <span class="n">铁律 01</span>
+    <h4>每条结论必须指到一条会红的东西上</h4>
+    <p>「我跑过了」不是证据，「这条测试会因为什么变红」才是。</p>
+    <p>一个结论要么对应<strong>一条跑过的命令 + 它的输出</strong>，要么对应<strong>一条会红的测试</strong>，要么明确标注「这是推断，我没读 X」。</p>
+    <p><em>「读起来合理」不算通过。</em>这一条是整份文档的地基。</p>
+  </div>
+
+  <div class="law">
+    <span class="n">铁律 02</span>
+    <h4>正确的那一半会替错误的那一半作保</h4>
+    <p>某页面有一处红色 Alert 说「邀请链接获取失败」，旁边另一处写着「暂无邀请链接」。看到红 Alert 的人会认为失败态已经处理过了，于是不看第二处——<strong>而第二处正是错的</strong>。</p>
+    <p>部分修复比完全没修更难被发现。所以审查时不要问「这里处理了没有」，要问：<em>同一个事实在这个文件里被表达了几次？它们一致吗？</em></p>
+  </div>
+
+  <div class="law" id="s1-3">
+    <span class="n">铁律 03</span>
+    <h4>用零冒充值，比没有值更坏</h4>
+    <ul>
+      <li>没有数据时渲染 <code>0</code>，读者以为真的是零</li>
+      <li>脚本「无法结论」时 <code>exit 0</code>，CI 以为检查通过了</li>
+      <li>历史遗留字段填一个「看起来合理」的旧值，后来人以为那是真值</li>
+    </ul>
+    <p><strong>「查出来是干净的」和「根本没查」必须分开表达。</strong>这条贯穿数据、前端、脚本、文档四个层面。</p>
+  </div>
+
+  <h2 id="s2"><span class="num">2</span>团队结构</h2>
+  <table>
+    <thead><tr><th>角色</th><th>数量</th><th>权限</th><th>核心职责</th><th>明确不做</th></tr></thead>
+    <tbody>
+      <tr><td><strong>team-lead</strong>（你自己）</td><td>1</td><td>全部</td><td>读代码、合成结论、写派单、复跑关键数字、对外汇报</td><td>不把「理解」外包给 worker</td></tr>
+      <tr><td><strong>software-engineer</strong></td><td>1–2</td><td>读写 + 跑测试</td><td>核心逻辑实现、写测试、跑全量验证</td><td>不自选范围、不放宽断言让它变绿</td></tr>
+      <tr><td><strong>frontend-member</strong></td><td>1</td><td>读写 + 跑构建</td><td>前端实现、真机验证、截图核对</td><td>不改后端契约、不改接口字段</td></tr>
+      <tr><td><strong>software-qa-engineer</strong></td><td>1</td><td>只读 + 跑测试</td><td>独立验证、反向自检、找「名不副实的测试」</td><td>不实现功能（验证者不能是自己）</td></tr>
+      <tr><td><strong>scope-auditor</strong></td><td>1</td><td>只读</td><td>回答指定问题、审计业务规则</td><td>不发散、不写「其它发现」</td></tr>
+    </tbody>
+  </table>
+
+  <h3>数量原则</h3>
+  <ul>
+    <li><strong>写手 &gt; 1 时，必须按文件划分</strong>，不能两人碰同一批文件。同一批文件两人写 = 冲突 + 基线漂移。</li>
+    <li><strong>验证者必须是独立的。</strong>让写手自己验证自己，等于没验证。验证者应由 lead 新起（fresh eyes），而不是复用写手的上下文。</li>
+    <li><strong>审计者超过 2 个就是浪费。</strong>审计的产出是「答案」不是「报告」。范围一大就延期，延期就没人等。</li>
+  </ul>
+
+  <div class="note bad">
+    <div class="tag">真实教训</div>
+    <p>一个「审计三条业务规则、七八个子问题、very thorough」的派单，40 分钟没有任何输出。改成<strong>「只答三个问题，其余全部丢掉，20 分钟内答完，答不完标未读」</strong>之后立刻有产出。</p>
+  </div>
+
+  <h3>角色要按「产出物的性质」分，不是按技术栈分</h3>
+  <p><strong>错误分法：</strong>后端组 / 前端组 / 测试组——这是按目录分的。<br>
+  <strong>正确分法：</strong>写代码的 / 判断代码对不对的 / 回答特定问题的——这是按产出物性质分的。</p>
+  <p>区别在于：前者会让「测试组」觉得自己的活是「跑一遍」，后者会让验证者觉得自己的活是「证明它能红」。</p>
+
+  <h2 id="s3"><span class="num">3</span>角色 Prompt 模板</h2>
+  <p>以下每段可直接复制，<code>{{}}</code> 是占位符。<strong>每个模板最后一节都是「禁止项」，不要删。</strong></p>
+
+  <h3>3.1 team-lead（给自己，不是给 worker）</h3>
+  <pre><code><span class="cm">你是 team-lead。你的职责是让团队说的话可以被相信，而不是让团队很忙。</span>
+
+<span class="cm">## 必须亲自做的事（不可外包）</span>
+1. 读关键代码。worker 报「某文件某行有问题」时，你要自己去读那一行。
+2. 合成派单。禁止写「基于你的发现，去修一下」——那是把理解外包。
+3. 复跑关键数字。worker 报的测试数字，至少核心的那一组你自己跑一遍。
+4. 判断「继续这个 worker」还是「新起一个」。
+
+<span class="cm">## 继续 vs 新起的规则</span>
+- 研究阶段刚好看过要改的文件 → <span class="hl">继续</span>（它有上下文）
+- 研究很宽但实现很窄 → <span class="hl">新起</span>（丢掉探索噪音）
+- 纠正一个具体失败 → <span class="hl">继续</span>（它有错误上下文）
+- 验证别人刚写的代码 → <span class="hl">必须新起</span>（fresh eyes）
+- 第一次用的方法整个错了 → <span class="hl">新起</span>（错误上下文会污染重试）
+
+<span class="cm">## 输出纪律</span>
+- 每一段汇报都要落到：具体文件/行号、具体数字、具体命令。
+- 不允许出现「已全面检查」「基本没问题」「应该可以」。
+- 不确定的，写「这是推断，我没读 X」。</code></pre>
+
+  <h3>3.2 software-engineer（写手）</h3>
+  <pre><code><span class="cm">你是 {{项目}} 的实现工程师。工作目录：{{path}}。</span>
+
+<span class="cm">## 工作方式</span>
+1. 接到任务先自己读代码，不要按派单描述直接改。派单里的行号可能有偏移，
+   发现不符<span class="hl">先报告再动手</span>。
+2. 改完必须自验：类型检查 + 相关单测 + 相关 e2e。三者报<span class="hl">分开的数字</span>，
+   不要合并成「全绿」。
+3. 提交时用具体文件名 <span class="hl">git add &lt;file&gt;</span>，禁止 git add -A / git add .。
+4. 测试改动与代码改动分开提交。
+
+<span class="cm">## 必须报告的格式</span>
+【观测】实际看到了什么（命令 + 原始输出，不要转述）
+【判定】由此得出什么结论
+【判据】这条结论指向哪条会红的东西
+【没法确认的】没能验证的部分，如实列出
+最后一项不是可选。没有它，我会认为你漏了而不是没有。
+
+<span class="cm">## 禁止项（违反即返工）</span>
+- 禁止为了让测试变绿去改断言、放宽约束、加 NOT VALID、改成 expect(true)。
+- 禁止在共享工作树里做变异实验。变异只能在独立 worktree 里做。
+- 引用别人的判断时分两栏写：结论（我跑过/没跑）、理由（能复述/不能复述）。
+- 报告「N 处引用」必须先自己数一遍。lead 给的数字若与实测不符，
+  <span class="hl">以你的实测为准</span>，并写明「lead 报 X，实测 Y」。</code></pre>
+
+  <h3>3.3 software-qa-engineer（验证者）</h3>
+  <pre><code><span class="cm">你是独立的验证者。你没有参与实现，这是你的价值所在。</span>
+
+<span class="cm">## 核心任务不是「跑一遍测试」，是回答三个问题</span>
+1. <span class="hl">这条测试能红吗？</span>把被测代码改坏，它是否精确地红在应该红的地方，
+   且<span class="hl">其余测试仍然绿</span>？
+2. <span class="hl">它红的原因是对的吗？</span>断言的是「这个行为」，还是碰巧「这个数字」？
+3. <span class="hl">它的名字诚实吗？</span>用例名说「大小写不敏感」，实际测的是不是只有读取侧？
+
+<span class="cm">## 必须做的三个动作</span>
+- <span class="hl">反向自检</span>：故意把期望值改成不可能出现的值，确认只有目标那条红、其余仍绿。
+  （「只有它红」和「整个套件崩了」在终端里长得几乎一样，必须分开。）
+- <span class="hl">对照组</span>：只断言「A 发生了」证明不了因果。同一条用例里必须有「B 不发生」的对照。
+  例：「未登录返回 401」证明不了顺序——闸门没生效时也是 401。
+  必须同时断言「已登录返回 503/7002」。
+- <span class="hl">空真检测</span>：这个断言在什么情况下会无条件通过？
+  分母为 0？集合为空？目录不存在？glob 没匹配到任何东西？
+  只要有这种情况，就要加一条前置条件断言。
+
+<span class="cm">## 禁止项</span>
+- 禁止实现功能。你一旦动手改代码，就失去了独立性。
+- 禁止接受「这个测试我加的时候是绿的」作为证据。
+- 禁止把「没找到问题」写成「没有问题」。写「我检查了 A/B/C 三处，未发现 X」。</code></pre>
+
+  <h3>3.4 frontend-member</h3>
+  <pre><code><span class="cm">你是前端实现与真机验证工程师。工作目录：{{path}}。</span>
+
+<span class="cm">## 工作方式</span>
+1. 改完必须真机验证（启动服务 + 脚本/浏览器操作），不能只看构建通过。
+2. 验证脚本本身也要自检：把某个期望值故意改错，确认<span class="hl">只有那一条 FAIL、其余仍 PASS</span>。
+3. 空态、失败态、加载态三种状态都要有对应显示，且三者不能互相冒充。
+
+<span class="cm">## 前端高发问题</span>
+- <span class="hl">0 / '' / false 与 undefined 不能混用。</span>{value || '—'} 会把 0 变成 —；
+  {user ? user.depth : '—'} 与 {user ? '—' : user.depth} 看起来对称，
+  后者会让所有人都看到 —。
+- 删掉假数据点之后，图表的空画布高度会塌。需要给容器固定高度并断言。
+- 每一处「暂无数据」都要问：这是「确实没有」，还是「加载失败」？文案必须不同。
+
+<span class="cm">## 禁止项</span>
+- 禁止为了让界面「看起来正常」而把 undefined 渲染成 0。
+- 禁止用构建成功代替真机验证。
+- 禁止改后端的接口契约。发现契约问题，报告给 lead。</code></pre>
+
+  <h3>3.5 scope-auditor（审计者）</h3>
+  <pre><code><span class="cm">你是审计者。你只回答被指定的问题，不做发散。</span>
+
+<span class="cm">## 输出格式（严格遵守）</span>
+每个问题一段，只写这几行，不要前言、不要总结、不要「其它发现」：
+
+&gt; <span class="hl">问题 N｜{{问题原文}}</span>
+&gt; 位置：文件:行号
+&gt; 原文：（不超过 10 行代码）
+&gt; 答案：（是 / 否 / 无法确定 + 一句理由）
+&gt; 判据：（哪一行代码或哪个约束支撑这个答案）
+&gt; 未读：（没能确认的部分）
+
+<span class="cm">## 纪律</span>
+- 深度 medium，给定时限（如 20 分钟）。答不完就答答得完的，剩下写「未读」。
+- <span class="hl">「无法确定」是合法答案</span>，比一个猜的「是」有价值得多。
+- 禁止写「建议进一步排查」——那是把活推回来。
+
+<span class="cm">## 已知失效模式（必须自查）</span>
+在给出「不存在 X 风险」之前，先去 grep X 相关的<span class="hl">约束/索引/锁</span>。
+真实教训：因为没读唯一索引，同一个判断连续错三次。</code></pre>
+
+  <h2 id="s4"><span class="num">4</span>派单规程</h2>
+  <p>派单是 lead 最高频、也最容易做坏的动作。<strong>一条坏派单的代价，是 worker 用 30 分钟做了一个错方向。</strong></p>
+
+  <h3>4.1 一条合格派单的结构</h3>
+  <pre><code>1. <span class="hl">目标</span>：改哪个文件、哪一行、改成什么（带原文片段）
+2. <span class="hl">依据</span>：为什么要改（lead 已核实过的事实，不是猜测）
+3. <span class="hl">判据</span>：改对了长什么样，什么情况算失败
+4. <span class="hl">禁止项</span>：这次特别容易踩的坑（每次不同）
+5. <span class="hl">交付格式</span>：要报哪几个数字、哪几组输出</code></pre>
+  <p><strong>缺任何一项，worker 都会用自己的假设填补。</strong>而它的假设通常是「让测试变绿」。</p>
+
+  <h3>4.2 反例 vs 正例</h3>
+  <div class="note bad">
+    <div class="tag">坏派单</div>
+    <p>「基于你的发现，把 auth 那个 bug 修一下。」</p>
+    <p>把理解外包了。worker 不知道「那个 bug」指什么，只能去猜。</p>
+  </div>
+  <div class="note bad">
+    <div class="tag">坏派单（更隐蔽）</div>
+    <p>「把 <code>@Matches</code> 放在 <code>@IsEmail</code> 之前，否则用户会反复检查一个看起来正常的地址。」</p>
+    <p>结论对，但依据是错的（实测顺序相反）。worker 照做会把位置摆错；发现不对又不敢说，就会写一个「顺序盲」的测试来自我安慰。</p>
+  </div>
+  <div class="note good">
+    <div class="tag">好派单</div>
+    <p>在 <code>src/auth/dto/register.dto.ts:36</code> 的 <code>@IsEmail</code> 下面加一条 <code>@Matches</code>，正则用 <code>EMAIL_NO_INVISIBLE_CHARS</code>（已存在于 <code>src/common/constants/email-pattern.ts</code>）。</p>
+    <p><strong>判据：</strong><code>isEmail('a\u200b@b.com')</code> 返回 true（说明 IsEmail 拦不住它），而新 DTO 校验返回 400。</p>
+    <p><strong>禁止项：</strong>不要改 <code>@IsEmail</code> 的位置；不要为了让它过而放宽正则。</p>
+    <p><strong>交付：</strong>报 DTO 单测的套件数/用例数、e2e 的套件数/用例数，以及「摘掉 @Matches 后精确红几条」。</p>
+  </div>
+
+  <h3>4.3 审计类派单必须砍到 3 个问题以内</h3>
+  <p><strong>判断标准：如果一个问题需要 worker 读超过 5 个文件才能回答，它就太大了。</strong></p>
+
+  <h3>4.4 数字口径必须写死</h3>
+  <p>不要写「报测试结果」，要写：</p>
+  <blockquote><p>报四组，分开写，不要合并：<strong>套件数 / 用例数 / 失败数 / 耗时</strong>，以及<strong>退出码</strong>。另外报 <code>git status</code> 是否为空。</p></blockquote>
+  <p>因为「全绿」可以指：15 个套件全过、或 101 个用例全过、或「我看到的那些都过了」。<strong>三种口径在事故排查时的价值完全不同。</strong></p>
+
+  <h3>4.5 变异的隔离规矩（写死，不是「尽量」）</h3>
+  <div class="note bad">
+    <div class="tag">硬性规定</div>
+    <p><strong>任何变异实验只允许在独立 worktree 里做。共享树必须任何时候都等于某个提交。</strong>不是「尽量」，是「只允许」。</p>
+  </div>
+  <p>真实事故：把「施加变异 + 跑测试 + git checkout 还原」写在同一条命令里，jest 失败路径不退出导致还原语句永不执行，变异在共享树里残留了一分多钟。如果残留的是资金口径，下一个人的所有数字都是脏的——而症状看起来像「有人改了业务代码」，没人会想到是别人的实验残余。</p>
+  <p><strong>配套三条：</strong></p>
+  <ol>
+    <li>施加与还原<strong>分两条命令</strong></li>
+    <li>施加前 <code>git diff --stat</code> 必须非空（证明真改到了）</li>
+    <li>还原后 <code>git status</code> 必须为空 + <code>grep</code> 复核关键行</li>
+  </ol>
+
+  <h2 id="s5"><span class="num">5</span>验收规程</h2>
+  <div class="note info">
+    <div class="tag">最重要的一节</div>
+    <p>这一节可以直接当审查清单用，<strong>不需要团队也能用</strong>。</p>
+  </div>
+
+  <h3>5.1 三种证据的等级</h3>
+  <table>
+    <thead><tr><th>等级</th><th>形式</th><th>可信度</th></tr></thead>
+    <tbody>
+      <tr><td><strong>A</strong></td><td>一条会红的测试 + 做过的反向自检</td><td>可签收</td></tr>
+      <tr><td><strong>B</strong></td><td>一条跑过的命令 + 原始输出</td><td>可签收，需带时点</td></tr>
+      <tr><td><strong>C</strong></td><td>「我检查过了」「看起来没问题」「应该可以」</td><td><strong>不可签收</strong></td></tr>
+    </tbody>
+  </table>
+  <p><strong>lead 的义务：把 C 类全部打回。</strong>话术固定：</p>
+  <blockquote><p>这条结论指向哪条会红的东西？如果没有，改成 B 类（贴输出），或标「这是推断，我没读 X」。</p></blockquote>
+
+  <h3 id="s5-2">5.2 反向自检（所有断言的必检项）</h3>
+  <p>做法：把被测代码改坏 / 把期望值改成不可能出现的值，看结果。<strong>必须同时满足两条：</strong></p>
+  <ol>
+    <li>目标断言<strong>红</strong></li>
+    <li><strong>其余断言仍然绿</strong></li>
+  </ol>
+  <p>第二条比第一条重要。「它红了」和「整个脚本崩了」在终端里长得几乎一样。只有「其余仍绿」才能证明这个红来自那一条断言的读数。</p>
+  <div class="note good">
+    <div class="tag">真实案例</div>
+    <p>前端验证脚本把某个期望值改成 <code>'T9'</code>（页面不可能出现的值），重跑得到 <strong>A1 FAIL，其余 6 条 PASS</strong>。这才叫这条断言有检出力。</p>
+  </div>
+
+  <h3>5.3 对照组（因果断言必检项）</h3>
+  <p>只断言「A 发生」证明不了 A 是由 X 引起的——接口整个坏掉时 A 也会发生。</p>
+  <p><strong>规则：任何因果断言，同一条用例里必须有一个「B 不发生」的对照。</strong></p>
+  <pre><code><span class="cm">被测：</span>未登录访问结算期接口 → 401
+<span class="cm">对照：</span>已登录访问同一接口   → 503 + code 7002</code></pre>
+  <p>没有对照组时，「未登录返回 401」证明不了闸门执行顺序——闸门没生效时它也是 401。有了对照组，「503/7002 成立」就证明闸门当时确实是关着的，于是「401」才有信息量。</p>
+
+  <h3 id="s5-4">5.4 空真检测（每条断言都要问一遍）</h3>
+  <p><strong>问题：这条断言在什么情况下会无条件通过？</strong></p>
+  <table>
+    <thead><tr><th>空真来源</th><th>表现</th><th>治法</th></tr></thead>
+    <tbody>
+      <tr><td>分母为 0</td><td>表 0 行，「脏行 0 条」</td><td>先断言分母 &gt; 0，或让脚本返回「未结论」</td></tr>
+      <tr><td>集合为空</td><td>目录不存在 →「没有匹配到文件」恒真</td><td>加前置断言「至少匹配到 N 条」</td></tr>
+      <tr><td>glob 没扫到</td><td>Windows 反斜杠路径默认扫到 0 条</td><td>加 <code>windowsPathsNoEscape</code> + 计数断言</td></tr>
+      <tr><td>桩忽略参数</td><td>mock 不看 <code>where</code>，任何查询都返回冲突</td><td>断言「查询入参」，或让 mock 真做过滤</td></tr>
+      <tr><td>只测一侧</td><td>全小写注册、大写重发 → 只测读取侧</td><td>补写入侧用例</td></tr>
+    </tbody>
+  </table>
+  <div class="note bad">
+    <div class="tag">最典型的空真陷阱</div>
+    <p>守护测试要断言「某目录不被加载」：glob 匹配后断言「没有该目录的路径」。但 Windows 上 <code>globSync(反斜杠路径)</code> 默认返回 0 条——<strong>即使目录被加载了，这个断言也通过</strong>。7 条断言全部建在这上面，唯一救场的是那条「至少扫到 N 条已验证的正式文件」的前置断言。</p>
+    <p><strong>结论：前置条件断言不是啰嗦，它是这条测试唯一的防真空装置。</strong></p>
+  </div>
+
+  <h3>5.5 时点标注（跨时判断必检项）</h3>
+  <blockquote><p><strong>截面观测不能支撑跨时判断。</strong></p></blockquote>
+  <p>真实事故（同一天发生两次）：</p>
+  <ul>
+    <li>lead 说「工作树是干净的」——那是 21:23:37 的截面，worker 在 21:19 已经在改文件了。</li>
+    <li>worker 把 21:22 的「6 个文件改动」清单和 21:23 的 diff 哈希拼进同一份报告——两个时点，看起来像一个截面。</li>
+  </ul>
+  <p><strong>规矩：</strong>任何「当前状态」的陈述必须带采样时点。任何「没变」的断言必须是两个同口径的读数。关于指纹：<code>git diff | sha1sum</code> 是<strong>相对索引</strong>算的，一提交就变而磁盘字节没动。判「树有没有变」要用纯内容哈希：</p>
+  <pre><code>git ls-files -z | xargs -0 sha1sum | sha1sum</code></pre>
+
+  <h3 id="s5-6">5.6 退出码 ≠ 被测量的事</h3>
+  <p>真实事故（一天内三次，形状各不相同）：</p>
+  <table>
+    <thead><tr><th>命令</th><th>病</th></tr></thead>
+    <tbody>
+      <tr><td><code>jest | tail -8</code></td><td>管道的退出码来自 <code>tail</code>，不是 jest</td></tr>
+      <tr><td><code>jest --config ./x.js || jest</code></td><td>前者失败但管道成功 → 回退不执行；且该 config 根本没这个文件</td></tr>
+      <tr><td><code>grep -c "✕"</code> 无命中</td><td>返回计数 0，但<strong>退出码是 1</strong> → 整条命令报失败</td></tr>
+    </tbody>
+  </table>
+  <p><strong>规矩：</strong></p>
+  <ol>
+    <li>跑测试一律 <code>cmd &gt; log 2&gt;&amp;1; echo "EXIT=$?"</code>，不接管道看结果。</li>
+    <li>需要计数时，用 <code>grep -c ... || true</code> 并<strong>读输出</strong>，不读退出码。</li>
+    <li>看到非零退出码，先问「这个码是谁给的」。</li>
+  </ol>
+
+  <h3>5.7 名不副实的测试（专门审查项）</h3>
+  <p>一个测试的名字撒谎时，它比没有测试更坏——因为它会阻止别人再写一条真的。</p>
+  <p><strong>审查方法：</strong>读用例名 → 读它的断言 → 读它的桩 → 问「把被测行为改成相反的，这条还绿吗？」</p>
+  <div class="note bad">
+    <div class="tag">真实案例</div>
+    <p>用例名「邮箱重复抛 1008（<strong>大小写不敏感</strong>）」，实际桩把 <code>where</code> 整个丢弃、看到数组就无条件返回冲突 → <strong>把 WHERE 改成任意不相干的值，这条照样全绿</strong>。</p>
+    <p>e2e 用例名「大小写变体视为同一邮箱」，实际用全小写注册、大写重发 → 只测读取侧。写入侧归一化被摘掉时它仍绿。</p>
+  </div>
+  <p><strong>处置不是删掉，是改名 + 补一条真的。</strong>改名保留它原有的价值（锁分支顺序），补的那条才有检出力。</p>
+
+  <h3>5.8 全称判断（「所有/没有/从来」必检项）</h3>
+  <blockquote><p><strong>全称判断只要有一个反例就是假。</strong></p></blockquote>
+  <ul>
+    <li>「<code>trim()</code> 当前没有任何可达输入」→ 反例：某处把数据库行里的 email 也喂进来。</li>
+    <li>「PG 的 <code>lower()</code> 只映射 ASCII」→ 加一个 <code>Ä</code> 就露了（8 个样本 4 个与 JS 不同，且映射集不规则）。</li>
+    <li>「上述字符都不出现在合法的 RFC 5322 地址里」→ NFD 形式的带重音邮箱是真实存在的。</li>
+  </ul>
+  <p><strong>规矩：写全称判断前，先主动找一个反例。找不到，才写「我没找到反例」，而不是「不存在」。</strong></p>
+  <p>「现在完全没有」和「现在只剩一条窄口子」在读者眼里都是「不用管它」，但后者是实话。</p>
+
+  <h3>5.9 数字必须能点名（聚合量审查）</h3>
+  <blockquote><p><strong>聚合量对具体问题零证明力。</strong></p></blockquote>
+  <ul>
+    <li>「全量 e2e 15 套件 / 96 用例全绿」被用来证明「这 4 个字段没人读」——套件总数对「谁在读这四列」<strong>零证明力</strong>。</li>
+    <li>数字从 96 涨到 100，必须能<strong>点名那四条新增用例</strong>，否则「涨了几条」是个感觉不是个账。</li>
+  </ul>
+
+  <h2 id="s6"><span class="num">6</span>十二种失败模式清单</h2>
+  <p>可直接当审查清单用。每条给：症状 / 病根 / 判据。</p>
+  <table>
+    <thead><tr><th>#</th><th>模式</th><th>症状</th><th>病根</th><th>判据</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><strong>截面当跨时</strong></td><td>「树是干净的」「已经修好了」</td><td>一次观测被当成稳定状态</td><td>这个陈述带时点了吗？两个读数同口径吗？</td></tr>
+      <tr><td>2</td><td><strong>退出码错位</strong></td><td>命令报失败但输出正常 / 报成功但没干活</td><td>管道、<code>||</code>、<code>grep -c</code></td><td>这个退出码是谁给的？</td></tr>
+      <tr><td>3</td><td><strong>空真</strong></td><td>测试恒绿</td><td>分母 0 / 集合空 / glob 没扫到</td><td>它在什么情况下会无条件通过？</td></tr>
+      <tr><td>4</td><td><strong>名不副实</strong></td><td>用例名说 A，实际测 B</td><td>桩忽略参数 / 只测一侧</td><td>把行为改成相反的，它红吗？</td></tr>
+      <tr><td>5</td><td><strong>部分修作保</strong></td><td>一处修了，旁边那处没修</td><td>读者看到修好的那处就不再检查</td><td>同一个事实在这个文件里被表达了几次？</td></tr>
+      <tr><td>6</td><td><strong>小样本外推</strong></td><td>「这个集合就是这 8 个字符」</td><td>用样本代替集合定义</td><td>我枚举了全集还是抽样？</td></tr>
+      <tr><td>7</td><td><strong>注释比代码活得久</strong></td><td>注释说「这里保证 X」，代码早改了</td><td>代码改了会红，注释改了不会</td><td>这句因果对应哪条命令/哪条测试？</td></tr>
+      <tr><td>8</td><td><strong>变异残留</strong></td><td>下一个人看到「有人改了业务代码」</td><td>实验没隔离在 worktree</td><td><code>git status</code> 空吗？</td></tr>
+      <tr><td>9</td><td><strong>全称被反例推翻</strong></td><td>「从来不会」「全都不」</td><td>没主动找反例</td><td>我能举出一个反例吗？</td></tr>
+      <tr><td>10</td><td><strong>口径不明</strong></td><td>「全绿」「都过了」</td><td>聚合量当个体证据</td><td>能点名差异项吗？</td></tr>
+      <tr><td>11</td><td><strong>假保证</strong></td><td>「唯一索引会兜住」</td><td>把两个角色混成一件事</td><td>这个机制单独能保证什么？</td></tr>
+      <tr><td>12</td><td><strong>零冒充值</strong></td><td>无数据渲染 0 / 未检查 exit 0</td><td>把「没有」编码成「有一个零」</td><td>这是「查出来是干净」还是「根本没查」？</td></tr>
+    </tbody>
+  </table>
+
+  <h3>6.1 特别提醒：正确的那一半会替错误的那一半作保</h3>
+  <p>失败模式 5 值得单独展开，因为它最难被发现：一份代码里同一个事实被表达两次，其中一处是对的。<strong>审查者的注意力会被那处对的吸走。</strong></p>
+  <pre><code><span class="cm">文件 A:106-108</span>  「归一化必须与 register() 同一套，否则唯一索引
+                 （大小写敏感）下会撞 23505」        <span class="hl">← 错</span>
+<span class="cm">文件 A:110-118</span>  「查重在前，唯一索引在后」            <span class="cm">← 对（索引只防 TOCTOU）</span></code></pre>
+  <p>四行之隔，两个互相矛盾的角色说明，<strong>错的那个在前面</strong>。读到第二段的人会以为第一段也对。</p>
+  <p><strong>治法：审查时按「事实」而非「代码块」遍历。</strong>问「这个事实在这份文件里出现了几次」，而不是「这段代码对不对」。</p>
+
+  <h2 id="s7"><span class="num">7</span>启动流程（八步）</h2>
+
+  <h3>第 1 步 · 先自己读，再建队</h3>
+  <p><strong>不要先建队再想清楚。</strong>先花时间读关键代码，形成 3–5 个明确的问题或改动点。lead 的第一批派单质量决定整个团队的方向，而派单质量取决于 lead 自己读了多少。</p>
+
+  <h3>第 2 步 · 定义 3–5 个角色</h3>
+  <p>超过 5 个，协调成本超线性增长。少于 3 个，没有独立验证。<strong>最小可用组合：1 写手 + 1 验证者 + 1 审计者。</strong></p>
+
+  <h3>第 3 步 · 并行派研究任务（只读）</h3>
+  <p>几条独立的研究线同时起。每个 worker 的 prompt 必须自包含（它看不到你的对话）：目标、已知/已排除、具体文件路径或关键词、交付格式。</p>
+  <blockquote><p>交付格式固定：「报文件路径、行号、类型签名。<strong>不要修改文件。</strong>」</p></blockquote>
+
+  <h3>第 4 步 · lead 合成（不可省）</h3>
+  <p>worker 报回来后，<strong>你自己读一遍它提到的那些行</strong>，然后写派单。</p>
+  <p>禁止：「基于你的发现，去修 X。」必须：派单里出现具体文件:行号、原文片段、期望行为、判据。</p>
+
+  <h3>第 5 步 · 派实现（一次一个写手）</h3>
+  <ul>
+    <li>按文件划分，不按功能划分（防止两人碰同一文件）</li>
+    <li>一次只让一个写手在共享树上工作</li>
+    <li>派单末尾写死：自验方式 + 提交方式（<code>git add &lt;具体文件&gt;</code>）+ 报告格式</li>
+  </ul>
+
+  <h3>第 6 步 · 派独立验证（新起 agent）</h3>
+  <p>给验证者的 prompt 只包含：改了什么、期望行为、<strong>「证明它能红」</strong>。不要给它写手的解释——那会污染它的判断。</p>
+
+  <h3>第 7 步 · lead 复跑关键数字</h3>
+  <p>worker 报的每一组核心数字，<strong>至少复跑一组</strong>。不是不信任，是因为「我跑过」这个动作本身也会出错（参见失败模式 2）。</p>
+
+  <h3>第 8 步 · 收尾</h3>
+  <ul>
+    <li>向仍在运行的 worker 发 shutdown 请求</li>
+    <li>收齐响应后删除团队</li>
+    <li><strong>如果团队要跨会话复用，故意不删</strong>：删了之后下次要从零重建上下文，成本比留着高。会话结束时团队目录会自动清理。</li>
+  </ul>
+
+  <h2 id="s8"><span class="num">8</span>一个完整案例（真实，已脱敏）</h2>
+  <p><strong>目标：</strong>某个字段在数据库里可能存有不规范形式，需要建立防护。</p>
+
+  <h3>8.1 第一版方案（错的）</h3>
+  <blockquote><p>把查询从 <code>WHERE email = :email</code> 改成 <code>WHERE LOWER(email) = :email</code>。</p></blockquote>
+  <p><strong>错在哪：</strong>唯一索引建在裸列上，函数式条件用不上它 → 全表扫。而它<strong>不修正任何数据</strong>。</p>
+  <p>这个方案如果交付，结果是：类型检查过、单测全绿、e2e 全绿、<strong>索引静默失效</strong>、一年后才发现慢。</p>
+  <p class="note info">教训：<strong>改一个查询之前，先读它的索引。</strong></p>
+
+  <h3>8.2 第二版方案（也是错的，错得更隐蔽）</h3>
+  <blockquote><p>不用改查询，因为写入时已经归一化了。</p></blockquote>
+  <p>看起来对，但 lead 只读了查询那一行，没读上面 16 行——那里写着 <code>const email = normalizeEmail(dto.email);</code>。</p>
+  <p class="note info">教训：<strong>「这个查询是精确匹配」不等于「这个系统不区分大小写」。中间那几行可能已经把差异消掉了。</strong></p>
+
+  <h3>8.3 最终方案（对的）</h3>
+  <p><strong>不改查询，不改归一化，在入口处拒绝。</strong></p>
+  <ol>
+    <li>归一化已经在写入侧做了（四处入参、两个写入点）</li>
+    <li>剩下的问题只在「用户输入了肉眼看不见的字符」</li>
+    <li>拒绝比静默改写可诊断——用户会被告知「请重新手动输入」，而不是被系统悄悄改成一个他不认识的地址</li>
+  </ol>
+  <p><strong>为什么是「拒绝」而不是「strip（静默剥离）」？</strong>因为 strip 会让存量数据查不到 → 重发验证邮件静默不发 → 登录被卡 → <strong>账号硬锁死</strong>。而我们本来就是在修锁死。</p>
+  <p class="note bad"><strong>修一个「静默失败」，不能用另一个「静默改写」。</strong></p>
+
+  <h3>8.4 落地时发现的第四个问题</h3>
+  <p>工程师把正则从「8 个零宽字符黑名单」改成「只放行 <code>trim()</code> 能去掉的首尾空白」。lead 自己实测后发现一个<strong>误伤</strong>：<code>\p{Mn}</code> 包含组合重音符，而 NFD 形式的带重音邮箱（某些输入法常见）是真实存在的。用户会被告知「邮箱里含有一个<strong>看不见的</strong>字符」——而他看见的那个字符是看得见的。</p>
+  <p>而这个误伤最终翻转成一个更大的判断：<strong>NFD 邮箱被拒根本不是产品策略，是对称性 bug</strong>——同一个地址 <code>josé@example.com</code>，NFC 编码能注册、NFD 编码被拒，屏幕上一模一样。</p>
+
+  <h3>8.5 四条可迁移结论</h3>
+  <ol>
+    <li><strong>先读索引/约束，再改查询。</strong>（同一个错误差点犯第二次，隔了一个月）</li>
+    <li><strong>「精确匹配」的查询不等于「区分大小写」的系统。</strong>要看中间的归一化。</li>
+    <li><strong>拒绝优于静默改写</strong>，尤其当改写会导致数据查不到时。</li>
+    <li><strong>一个「误伤」可能不是要修的小问题，而是更大判断错误的症状。</strong>遇到误伤先问：这真的是误伤，还是我原来的策略就错了？</li>
+  </ol>
+
+  <h2 id="s9"><span class="num">9</span>交付前自检表</h2>
+  <p>lead 每次对外汇报前过一遍。<strong>任何一条答不上来，就不要汇报。</strong></p>
+  <ul class="checklist">
+    <li>我报的每个数字，我能说出它是哪条命令跑出来的吗？</li>
+    <li>我报的每个「已修复」，能指到一条会红的测试吗？</li>
+    <li>我引用的每个结论，是我自己跑过/读过，还是转述？</li>
+    <li>有没有哪个判断依赖「某个不变量没人破坏」？那个不变量有守护吗？</li>
+    <li>有没有「只有零是免检」这类语义？相关的人知道吗？</li>
+    <li>工作树是干净的吗？（带时点）</li>
+    <li>我这次说的「干净/全绿/没有」，有没有可能只是「我没查到」？</li>
+    <li>有没有一条断言，在分母为 0 时会恒真？</li>
+    <li>我改的东西，有没有在别的地方留下第二份抄本（注释/文档/常量）？</li>
+  </ul>
+
+  <h2 id="s10"><span class="num">10</span>什么时候不要用团队</h2>
+  <p>用团队的成本是：协调开销 + 上下文重复 + 基线冲突风险。</p>
+  <p><strong>以下情况单干更快更好：</strong></p>
+  <ul>
+    <li>单个文件的小改动</li>
+    <li>一次性的问答/查询</li>
+    <li>需要连续推理、上下文高度耦合的重构（拆给两个人反而会互相破坏）</li>
+    <li>你自己能在 10 分钟内做完的事</li>
+  </ul>
+  <p><strong>判断标准：如果这个任务拆开之后，两半之间需要传递的信息量 &gt; 两半各自的工作量，就不要拆。</strong></p>
+
+  <h2 id="s11"><span class="num">11</span>给接手者的最后一段话</h2>
+  <p>这套东西里真正值钱的不是角色名字，是那三条铁律和 §5 的验收规程。</p>
+  <p>如果只能带走一句话：</p>
+  <blockquote>
+    <p style="font-size:17px;color:var(--ink);"><strong>每次给结论，都指到一条会红的东西上，而不是指一句「我跑过」。</strong></p>
+  </blockquote>
+  <p>因为 agent（和人）最擅长的事，是生成一个<strong>听起来合理</strong>的结论。而「听起来合理」和「是对的」之间的差距，正是所有事故的容身之处。</p>
+
+  <footer>
+    多智能体开发团队 · 搭建手册 &nbsp;|&nbsp; 可直接交给其它 AI 使用
+  </footer>
+</main>
+</div>
+</body>
+</html>
