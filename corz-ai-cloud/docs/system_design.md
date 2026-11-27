@@ -5,6 +5,51 @@
 
 ---
 
+> ## ⚠️ 这份文档描述的是 **V1 设计**，不是当前实现
+>
+> 定稿于 2026-11-18。此后 Phase 0 → Phase 2-G 的改造**删掉了本文相当一部分核心机制**。
+> 保留它是因为：架构分层、迁移体系、金额精度、鉴权、时区这些部分的判断今天依然成立，
+> 而删掉的历史能解释「现在的代码为什么长这样」。
+>
+> **在把本文任何一句话当事实之前，先查下面这张表。**
+>
+> | 想了解什么 | 去看哪里（真源） |
+> |---|---|
+> | 当前表结构与字段 | `backend/src/entities/` + `backend/src/migrations/` |
+> | 当前端到端时序 | `docs/sequence-diagram.mermaid`（已按当前实现重画） |
+> | 当前实体关系 | `backend/src/entities/` |
+> | 为什么某条设计被推翻 | `backend/docs/技术债.md`、`docs/复盘改造方案.md` |
+> | 佣金到底有哪几类 | `backend/src/common/enums/index.ts` 的 `CommissionType` |
+> | 钱包到底有几个桶 | `backend/src/wallets/bucket-ledger.service.ts` 的 `BucketSnapshot` |
+>
+> ### 本文已失效的部分（清单）
+>
+> 判定方式：逐条对照 `backend/src/` 的实际符号，不是凭标题猜。**标 ✗ 的不要照着做。**
+>
+> | 文中位置 | 文档说 | 当前真相 |
+> |---|---|---|
+> | §3.2 单套餐升级引擎（Top-Up Upgrade，delta 佣金） | 建**新** position（档位快照写当前 `packages` 行），旧 position 置 `REDEEMED`；佣金按 `delta` 触发 | ✗ **整层删除**。`POST /investments/upgrade` 与 `/redeem` 两个端点、`UpgradeInvestmentDto` / `RedeemInvestmentDto`、`positions.delta_amount` / `upgrade_from_id` 全部消失 |
+> | §3.5 300% 封顶 + 熔断机制 | 累计收益达本金 300% 时 `status=CAPPED` 强制出局；`risk.service.ts` 在拨出率超阈值时熔断、冻结发放 | ✗ **机制删除，但服务类还在**。`CAPPED` 已从 `PositionStatus` 移除；`cap_limit` / `accumulated_static` / `accumulated_dynamic` / `capped_at` 四列已删；`risk_state` 表不存在。`RiskService` **仍然存在**，但只剩人工冻结 `writeFreeze()`（落 `risk_freeze_records`，类型 `MANUAL`）—— 熔断方法 `checkPayoutRatio()` / `isCircuitOpen()` / `clearCircuit()` 已删除。替代方案是**周结算系数**（`commission-calculator.ts` 的 `computeWeeklyCoefficient` / `applyCoefficient`）：按上周拨出率对整周佣金等比缩小，不停发、不冻结、不需人工恢复。`admin.service.ts` 看板仍显示 `payoutRatio` 指标，那只是除法，无任何副作用 |
+> | §4 充值余额制流程 | 充值进 `deposit_balance`，购买时从该列扣，收益进 `income_balance` | ✗ **整节失效**。四列（`deposit_balance` / `income_balance` / `frozen_balance` / `withdraw_frozen`）已由 `1795003879086-DropDeadColumns` 删除。现在是三桶模型 `balance_n`（不计奖）/ `balance_c`（可计奖）/ `observe_pool`（提现观察池），一切变动走 `BucketLedgerService`，扣款恒「先 N 后 C」 |
+> | §2.2 `positions` 表 | `is_master` 标记主仓；一人只能一笔 | ✗ `is_master` 与唯一索引 `uq_positions_one_master` 已在 `1795003879078-ContractRewrite` 删除。现在**一人可多笔**，无主仓概念 |
+> | §2.2 `users.placement_preference` | 注册时选左/右放置偏好 | ✗ 列已由 `1795003879080-UserPathColumnsAndDeadFields` 删除。现在注册即自动滑落（按「较小侧、相等取左」逐层），落位点在 `auth.service.ts` 的注册事务内 |
+> | §2.2 `packages` 表 | `min_amount` / `max_amount` 决定档位区间；四个费率列 `direct_rate` / `indirect_rate` / `match_rate` / `weekly_cap_rate` 存在 | ✗ 费率四列已删（先由 `1795003879084` 放开 NOT NULL，再由 `1795003879086` 删列）。档位区间的唯一源是 `common/constants/tier-bounds.ts` 的 `TIER_BOUNDS`，数据库列只是镜像 |
+> | §2.2 `position_snapshots` 表 | 记录升级/赎回时的状态快照 | ✗ 表已由 `1795003879078` 删除（升级机制消失后没有快照对象） |
+> | §2.2 `observation_records` / 观察期 | T5 观察期机制 | ✗ 已由 `1795003879078` 删除。**注意区分**：`wallets.observe_pool`（提现观察池）仍然存在，两者不是一回事 |
+> | §3.4 佣金引擎 | 9 类佣金（含级差 `RANK_DIFF`、全球池 `GLOBAL_POOL`、代数 `GENERATION`、快速激活 `QUICK_ACTIVATE`、排位赛、车房大奖） | ✗ **只实现 3 类**：`DIRECT` / `INDIRECT` / `BINARY_MATCH`。真源是 `CommissionType` 枚举。其余六类是一期产品设计，代码里没有 |
+> | §3.4 对碰的时机 | 每日结算时算对碰 | ✗ 对碰是**周机制**：`biz_date` = 周一，一人一周一条（唯一键 `uq_binary_match_records_user_biz_date`），小区不跨周。由 `WeeklySettlementService.accrueCommissions` 在周结里算 |
+> | §1.3 NestJS Module 划分 | 列出 `src/rank`（排位赛）、`src/global-pool`（全球池）、`src/marketing`（车房大奖）三个模块 | ✗ 三个目录已整体删除 |
+> | §1.1 技术选型表 | BullMQ 承担「每日结算 / 对碰 / 排位赛定时任务」 | 部分失效：调度确实是 BullMQ repeat job，但**只有两个**——日结 `'10 0 * * *'`（00:10，结前一天，T+1）与周结 `'0 0 * * 1'`（周一 00:00，三段：日息回放 / 结算上周 / 存新周快照）。没有排位赛 |
+> | §5 任务分解 / §6 待确认事项 | 待办任务表、待拍板参数 | 已全部完成或作废，不要再照它排期 |
+>
+> ### 本文仍然有效的部分
+>
+> 这些不是「大概还对」，是逐条核过、可以直接信的：§1.1 的技术选型（框架/ORM/主库/精度/前端栈）、§1.2 分层架构（Controller → Service → Repository，禁跨层）、迁移体系与命名规范（时间戳前缀 + 幂等 DDL）、统一响应封装与全局异常过滤、金额 string + decimal.js + 6 位精度、JWT 双令牌、OSS 与前端构建规范、**所有时间以数据库 `Asia/Shanghai` 为准**。
+>
+> 一句话：**这份文档的「怎么搭一个这样的系统」还有用，「这个系统现在怎么算钱」已经全部作废。**
+
+---
+
 ## 目录
 
 1. [系统架构](#1-系统架构)
@@ -148,6 +193,15 @@ erDiagram
 ```
 
 ### 2.2 核心表字段级设计
+
+> ⚠️ **本节是 V1 表结构快照，与 `backend/src/entities/` 已有实质差异。**
+> 字段级真源永远是 `backend/src/entities/` 与 `backend/src/migrations/`。
+> 已知失效的最小清单（完整版见本文开头那张表）：
+> `wallets` 的四个余额列、`positions` 的 `is_master` / `cap_limit` / `accumulated_*` /
+> `capped_at` / `delta_amount` / `upgrade_from_id` / `end_date`、
+> `users.placement_preference`、`packages` 的四个费率列、`position_snapshots` 表、
+> `observation_records` 表、`risk_state` 表。
+> 下文其余字段多数仍成立，但**不要据本节写迁移**——先开实体文件核一遍。
 
 #### users — 用户表
 
@@ -427,6 +481,12 @@ flowchart TD
 
 ### 3.2 单套餐升级引擎（Top-Up Upgrade，delta 佣金）
 
+> 🚫 **本节已整层删除，下面的规则不要实现。**
+> `POST /investments/upgrade` 与 `/redeem`、`positions.delta_amount` / `upgrade_from_id`、
+> `position_snapshots` 表全部不存在；`REDEEMED` 状态已并入 `EXPIRED`。
+> 现在一人可持多笔合同，合同到期退本走 `MATURITY_REFUND`，没有「补差升级」这条路。
+> 保留原文只为解释历史设计意图。
+
 **规则**：一个账号同一时间只跑一个主套餐；未封顶前可补差升级；升级只对 `delta` 触发一次动态佣金。
 
 ```mermaid
@@ -542,6 +602,15 @@ flowchart TD
 
 ### 3.5 300% 封顶 + 熔断机制
 
+> 🚫 **本节已整层删除，下面的机制不要实现。**
+> `cap_limit` / `accumulated_static` / `accumulated_dynamic` / `capped_at` 四列已删；
+> `CAPPED` 从 `PositionStatus` 移除；`risk_state` 表不存在。
+> `RiskService` 类**仍然存在**，但只剩人工冻结 `writeFreeze()`（落 `risk_freeze_records`）——
+> 熔断方法 `checkPayoutRatio()` / `isCircuitOpen()` / `clearCircuit()` 已删除。
+> 替代方案是**周结算系数**：`commission-calculator.ts` 的 `computeWeeklyCoefficient` /
+> `applyCoefficient`，按上周拨出率对整周佣金统一打折，**不降比例、不停发、不冻结**。
+> 保留原文只为解释历史设计意图。
+
 | 卡扣 | 规则 | 实现 |
 |------|------|------|
 | 1. 300% 强制出局 | 累计静+动 ≥ 本金×3 → 停发 | position.status=CAPPED；再投需 100% 新资金 |
@@ -554,6 +623,15 @@ flowchart TD
 ---
 
 ## 4. 充值余额制流程
+
+> 🚫 **本节整节失效，下面的流程不要照着实现。**
+> 四列钱包模型（`deposit_balance` / `income_balance` / `frozen_balance` / `withdraw_frozen`）
+> 已由迁移 `1795003879086-DropDeadColumns` 从库里删除。现在是**三桶模型**：
+> `balance_n`（不计奖）/ `balance_c`（可计奖）/ `observe_pool`（提现观察池），
+> 一切余额变动只走 `BucketLedgerService`，扣款恒「先 N 后 C」、`N + C` 不足则整笔拒绝。
+> 充值到账不是「直接加余额」，而是先由 `classifyDepositSource()` 定来源、
+> 再由 `creditSplitToBuckets()` 决定拆进 N 还是 C。
+> 保留原文只为解释历史设计意图。
 
 > 充值 ≠ 买套餐：外部转账（充值）与内部调账（买套餐）为两条独立线；多笔转账/金额不符只影响余额，不影响套餐。
 
@@ -662,6 +740,10 @@ flowchart LR
 ---
 
 ## 6. 待确认事项
+
+> 🚫 **本节已结案。**下面这些「待确认」在当时是真的待确认，现在全部已有定论，
+> 且多数定论与表中「当前假设」不同。**按今天的产品口径排期，请看 `docs/复盘改造方案.md`
+> 与 `backend/docs/技术债.md`，不要看这张表。** 保留原文只为记录当时的信息缺口。
 
 | # | 事项 | 当前假设 | 影响 |
 |---|------|----------|------|

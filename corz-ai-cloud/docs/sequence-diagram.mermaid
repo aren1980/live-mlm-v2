@@ -1,3 +1,13 @@
+%% ============================================================================
+%% 当前实现的端到端时序（2026-11-26 重画）
+%%
+%% 上一版是 V1 设计稿：画的是「购买时入队 BullMQ 异步落位」「升级补差 delta」
+%% 「每日 00:10 一次算完 ROI + 对碰 + 封顶熔断」「wallets.deposit_balance」。
+%% 这四件事现在全都不成立，故整份重画，不是改几处笔误。
+%%
+%% 本图的每个节点都标了真源符号。**不要给本图加行号引用** —— 行号是快照，
+%% 加注释本身就会把目标行推走（见 docs/AI开发团队搭建手册.md §5.11）。
+%% ============================================================================
 sequenceDiagram
     autonumber
     participant U as 用户
@@ -7,42 +17,68 @@ sequenceDiagram
     participant Q as BullMQ Worker
     participant DB as PostgreSQL
 
-    Note over U,DB: ① 注册与充值地址生成
-    U->>F: 注册/登录
+    Note over U,DB: ① 注册（含同步落位，无「申请充值地址」这一步）
+    U->>F: 注册
     F->>API: POST /auth/register
-    API->>DB: 创建 users (默认 placement=WEAK)
-    API->>UDUN: 申请 TRC20 USDT 充值地址
-    UDUN-->>API: 返回地址
-    API->>DB: 写入 udun_address_pool
+    activate API
+    Note right of API: auth.service.ts 的 dataSource.transaction
+    API->>DB: INSERT users
+    API->>DB: binaryTreeService.place()<br/>起点 = inviter?.id ?? companyRoot.ensureRoot()<br/>按「较小侧、相等取左」逐层滑落
+    API->>DB: 回填 placement_parent_id / _path / _depth
+    deactivate API
+    Note over API,UDUN: 充值地址是**独立接口** GET /users/me/address，不在注册事务里；<br/>且 generatePlaceholderAddress() 只生成占位地址，真实地址由 Udun 侧异步补。
 
     Note over U,DB: ② 外部转账到账回调
-    U->>UDUN: 链上转 USDT 到地址
-    UDUN->>API: POST /deposits/callback (签名)
-    API->>API: 验签 + 幂等(udun_order_id)
-    API->>DB: deposits.status=CONFIRMED
-    API->>DB: wallets.deposit_balance += amount
-    API->>DB: wallet_transactions(DEPOSIT)
+    U->>UDUN: 链上转 USDT
+    UDUN->>API: POST /deposits/callback（带签名）
+    activate API
+    API->>API: 验签 + 幂等（udun_order_id）
+    API->>DB: deposits.status = CONFIRMED
+    API->>API: classifyDepositSource() 定来源
+    API->>DB: creditSplitToBuckets()<br/>按来源拆进 balance_n / balance_c<br/>（wallet_transactions 记 DEPOSIT）
     API-->>UDUN: 200 OK
+    deactivate API
 
-    Note over U,DB: ③ 选套餐扣余额(内部调账)
-    U->>F: 选择套餐 T2 / 锁仓 180 天
+    Note over U,DB: ③ 购买套餐（扣款 + 落位 + 业绩全部在**同一事务内同步**）
+    U->>F: 选套餐 T2 / 锁仓 180 天
     F->>API: POST /investments/purchase
-    API->>DB: 校验 deposit_balance >= 套餐金额
-    API->>DB: 扣 deposit_balance, 写 PURCHASE 流水
-    API->>DB: 创建 position(is_master, 锁定日利率)
-    API->>Q: 入队 落位 + 佣金任务
-    Q->>DB: 二元落位 + 触发直推/间推佣金
+    activate API
+    Note right of API: investment.service.ts 的 dataSource.transaction
+    API->>API: resolveTier(P) 读 TIER_BOUNDS 判档<br/>（区间唯一源 common/constants/tier-bounds.ts）
+    API->>DB: debitByBuckets()：先 N 后 C<br/>N + C < P 整笔拒绝，不做部分扣款
+    API->>DB: INSERT positions<br/>合同号 / 档位快照 / 起息日 / 到期日<br/>从N扣 / 计奖金额 / 剩余发放次数<br/>**无 is_master，一人可多笔**
+    API->>DB: place() 对已落位用户幂等返回<br/>按「计奖金额 = 从 C 扣」向上累计业绩
+    API->>Q: 投递 commission-on-investment
+    deactivate API
     API-->>F: 返回套餐激活结果
 
-    Note over U,DB: ④ 升级(补差 delta)
-    U->>F: 升级到 T3
-    F->>API: POST /investments/upgrade
-    API->>DB: delta = T3.min - 当前本金
-    API->>DB: 扣 delta, 建新 position, 旧 position 置 REDEEMED
-    API->>Q: 以 delta 为基数触发一次佣金
-    Q->>DB: 写 commissions(type=DIRECT/INDIRECT/...)
+    Note over Q,DB: ④ 直推 / 间推佣金（异步，只此两类）
+    Q->>Q: InvestmentEventsWorker 消费<br/>job name = commission-on-investment
+    Q->>DB: CommissionService.calculateForInvestment()<br/>写 commissions：DIRECT / INDIRECT
+    Note over Q: job name = binary-placement 被**显式忽略**<br/>（落位已在第三节同事务内做完）
 
-    Note over U,DB: ⑤ 每日结算
-    Q->>Q: Cron 00:10 触发
-    Q->>DB: 计算 ROI + 对碰 + 封顶/熔断
-    Q->>DB: income_balance += roi/佣金
+    Note over U,DB: ⑤ 每日日结（BullMQ repeat '10 0 * * *' = 00:10，结的是**前一天**，T+1）
+    Q->>Q: DailySettlementWorker 触发
+    Q->>DB: runDaily(bizDate)：只发两项<br/>① 日息 wallet_transactions(ROI)<br/>② 到期退本 MATURITY_REFUND
+    Note over Q,DB: 这一节**不算对碰、不算封顶、不算熔断** —— 三样都已删除。
+
+    Note over U,DB: ⑥ 每周对碰（BullMQ repeat '0 0 * * 1' = 周一 00:00）
+    Q->>Q: WeeklySettlementWorker 触发
+    Q->>DB: runWeekly 三段<br/>① 日息回放 ② accrueCommissions(weekStart)<br/>③ 存新周快照
+    Q->>DB: ② 写 commissions(BINARY_MATCH)<br/>一人一周一条（uq_binary_match_records_user_biz_date）<br/>小区不跨周；封顶 = 周一快照整周在投 × 100%<br/>拨出率超出则整周统一打折，不降比例
+    Note over Q,DB: 周结在 00:00、日结在 00:10，是刻意的：<br/>周一的日结撞上已算过的 biz_date 会幂等跳过，两者不冲突。
+
+    Note over U,DB: ⑦ 提现申请
+    U->>F: 提现 W
+    F->>API: POST /withdrawals
+    activate API
+    API->>DB: debitByBuckets()：先 N 后 C<br/>N + C < W 报 7104 余额不足
+    API->>DB: 只写一条 wallet_transactions(WITHDRAW = −W)<br/>手续费从申请额内扣，**无 WITHDRAW_FEE 流水**
+    deactivate API
+
+    Note over API,DB: ⑧ 提现审核通过 / 打款成功
+    API->>DB: observe_pool += fromN<br/>「从 N 扣」的部分进观察池，「从 C 扣」的部分**不进池**
+    Note over API,DB: 拒绝或打款失败：WITHDRAW_REFUND 按原「从N扣 / 从C扣」回原科目。
+
+    Note over U,DB: ✗ 已整层删除，本图故意不画
+    Note over U,DB: /investments/upgrade + /redeem（升级补差 delta）<br/>300% 封顶 + risk.service.ts 熔断 + CAPPED / REDEEMED 状态<br/>四列钱包模型（deposit_balance / income_balance / frozen_balance / withdraw_frozen）<br/>observation_records（T5 观察期）<br/>其余六类佣金（级差 / 全球池 / 代数 / 快速激活 / 排位赛 / 车房大奖）
