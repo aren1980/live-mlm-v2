@@ -24,19 +24,19 @@ backend/uploads/
 .workbuddy/
 
 # ============================================================
-# 活跃版代码仓库的边界（2026-11-26）
+# 活跃版代码仓库的边界（2026-11-28 更新）
 #
-# `corz-ai-cloud/backend` 与 `corz-ai-cloud/frontend` 是**各自独立的 git 仓库**，
-# 不由本仓库跟踪。这里显式忽略它们，是为了防止在根仓库里跑 `git add -A` 时
-# 被当成「嵌入式仓库 / 子模块」吞进来 —— 那会在 `git status` 里留下一串
-# 「modified: corz-ai-cloud/backend (untracked content)」式的噪声，
-# 并且让外层提交里出现两个 gitlink，回滚时非常难受。
+# `corz-ai-cloud/` 已独立为 GitHub 仓库（aren1980/corz-ai-cloud，私有），
+# 内含 backend / frontend / sentinel-check / docs，整个目录不归本仓库管。
 #
-# 但 `corz-ai-cloud/docs/` **要跟踪**（项目级设计文档，没有单独的仓库），
-# 所以不能整个忽略 `corz-ai-cloud/` —— 只精确忽略那两个代码目录。
+# 此前的情况是：backend 与 frontend 是两个孤立的本地仓库（都没有远程、
+# 从未推送），docs 留在本仓库跟踪。现在统一收进独立仓库，理由是不能让
+# 同一份设计文档被两个仓库同时跟踪 —— 那种状态下改一次文档要提交两次，
+# 而且极容易只推一边、另一边悄悄落后。
+#
+# 本仓库此后只管：根目录文档、Wealth-Growth-Framework、_ref、_archive。
 # ============================================================
-corz-ai-cloud/backend/
-corz-ai-cloud/frontend/
+corz-ai-cloud/
 
 # 系统 / 编辑器
 .DS_Store
